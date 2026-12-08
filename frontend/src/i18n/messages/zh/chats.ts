@@ -488,6 +488,8 @@ export const chats: Dict<typeof source> = {
     liveTranscriptSip: '实时转录——AI 电话',
     end: '结束',
     noMessagesEmail: '还没有消息——在下方撰写第一封邮件。',
+    loadEarlier: '加载更早的消息',
+    loadingEarlier: '加载中…',
     noMessages: '还没有消息——在下方打个招呼吧。',
     voiceCallAt: '语音通话 · {time}',
     systemNote: '{text} · {time}',

@@ -172,14 +172,18 @@ public static class MessagingEndpoints
     }
 
     /// <summary>store._serialize — the full thread the chat pane renders.</summary>
-    private static Dictionary<string, object?> ThreadPayload(AppDbContext db, Thread t, List<Message> messages)
+    private static Dictionary<string, object?> ThreadPayload(AppDbContext db, Thread t, MessagePage page)
     {
-        var payload = ThreadFields(db, t, messages);
+        var payload = ThreadFields(db, t, page.Messages);
+        // an older page exists: the dashboard offers "load earlier messages" (?before=<oldest pk>)
+        payload["has_more"] = page.HasMore;
         AiControlsEndpoints.AddAiFields(payload, db, new ScopingService(db), t); // ai_enabled + reason + handover
         // Meta's messaging window on a LIVE Messenger / Instagram page (every
-        // other messaging channel, and a sandbox page, reads as open)
-        var lastIn = messages.Where(m => m.Direction == MessageDirection.In)
-            .Select(m => (DateTime?)m.CreatedAt).Max();
+        // other messaging channel, and a sandbox page, reads as open). Asked of the
+        // whole thread, not the page: an older page must not move the window.
+        var lastIn = db.Messages.AsNoTracking()
+            .Where(m => m.ThreadId == t.Id && m.Direction == MessageDirection.In)
+            .Max(m => (DateTime?)m.CreatedAt);
         var account = t.Account ?? (t.AccountId is int aid ? db.ChannelAccounts.Find(aid) : null);
         foreach (var (k, v) in ChatBranch.Data.Channels.SocialWindow.Fields(
                      ChatBranch.Data.Channels.SocialWindow.Live(account, t.Channel), lastIn, DateTime.UtcNow))
@@ -237,11 +241,38 @@ public static class MessagingEndpoints
     }
 
     /// <summary>Load a thread's messages oldest→newest (crm.Message Meta.ordering).</summary>
-    private static List<Message> MessagesOf(AppDbContext db, int threadId) =>
-        db.Messages.AsNoTracking().Include(m => m.Account)
-            .Where(m => m.ThreadId == threadId)
-            .OrderBy(m => m.CreatedAt).ThenBy(m => m.Id)
-            .ToList();
+    /// <summary>One page of a thread's messages, chronological, and whether an older page exists.</summary>
+    private sealed record MessagePage(List<Message> Messages, bool HasMore);
+
+    // The thread view's page size: the newest 50, like the WhatsApp thread. A long
+    // email thread (1,000+ messages) sent whole on every live refresh made the
+    // dashboard crawl, on phones above all.
+    private const int PageDefault = 50;
+    private const int PageMax = 500;
+
+    /// <summary>
+    /// The newest <paramref name="limit"/> messages, or with <paramref name="before"/>
+    /// (a message pk) the ones just older than it, in the thread's (created, id) order.
+    /// </summary>
+    private static MessagePage MessagesOf(AppDbContext db, int threadId, int? limit = null, int? before = null)
+    {
+        var take = Math.Clamp(limit ?? PageDefault, 1, PageMax);
+        IQueryable<Message> q = db.Messages.AsNoTracking().Include(m => m.Account).Where(m => m.ThreadId == threadId);
+        if (before is int b)
+        {
+            var at = db.Messages.AsNoTracking().Where(m => m.Id == b && m.ThreadId == threadId)
+                .Select(m => (DateTime?)m.CreatedAt).FirstOrDefault();
+            q = at is DateTime c
+                ? q.Where(m => m.CreatedAt < c || (m.CreatedAt == c && m.Id < b))
+                : q.Where(m => m.Id < b);
+        }
+        // take one extra to learn whether an older page exists, then back to chronological
+        var newest = q.OrderByDescending(m => m.CreatedAt).ThenByDescending(m => m.Id).Take(take + 1).ToList();
+        var hasMore = newest.Count > take;
+        var page = newest.Take(take).ToList();
+        page.Reverse();
+        return new MessagePage(page, hasMore);
+    }
 
     /// <summary>The inbox's read rule for one conversation (entity scope; unassigned = everyone's).</summary>
     private static Func<Thread, bool> ThreadFilter(AppDbContext db, ScopingService sc, ClaimsPrincipal me)
@@ -571,14 +602,15 @@ public static class MessagingEndpoints
             return Results.Ok(ThreadPayload(db, thread, MessagesOf(db, thread.Id)));
         }).RequireAuthorization(AuthPolicies.Authenticated).RequireCapability("chats.send");
 
-        // GET /api/messaging/threads/{channel}/{key} — the full thread.
-        app.MapGet("/api/messaging/threads/{channel}/{key}", async (string channel, string key,
+        // GET /api/messaging/threads/{channel}/{key} — the thread, newest page of messages.
+        // `?limit=` (default 50, capped at 500) and `?before=<pk>` page backwards through history.
+        app.MapGet("/api/messaging/threads/{channel}/{key}", async (string channel, string key, int? limit, int? before,
             AppDbContext db, HttpContext ctx) =>
         {
             var thread = await ThreadResolver.LoadAsync(ctx);
             if (thread == null)
                 return Results.Json(new { detail = "Thread not found." }, statusCode: 404);
-            return Results.Ok(ThreadPayload(db, thread, MessagesOf(db, thread.Id)));
+            return Results.Ok(ThreadPayload(db, thread, MessagesOf(db, thread.Id, limit, before)));
         }).RequireAuthorization(AuthPolicies.Authenticated).RequireThreadAccess("chats.view");
     }
 

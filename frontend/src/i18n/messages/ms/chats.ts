@@ -492,6 +492,8 @@ export const chats: Dict<typeof source> = {
     liveTranscriptSip: 'Transkrip langsung — panggilan telefon AI',
     end: 'Tamatkan',
     noMessagesEmail: 'Belum ada mesej — karang e-mel pertama di bawah.',
+    loadEarlier: 'Muat mesej terdahulu',
+    loadingEarlier: 'Memuatkan…',
     noMessages: 'Belum ada mesej — ucapkan helo di bawah.',
     voiceCallAt: 'Panggilan suara · {time}',
     systemNote: '{text} · {time}',

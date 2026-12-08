@@ -259,6 +259,14 @@ function ChatsPage() {
   // ── conversation state ──
   const [active, setActive] = useState<UiThread | null>(null)
   const [activeId, setActiveId] = useState<ThreadRef | null>(null)
+  // the open thread's last answer as JSON: an identical refresh (every live-stream
+  // nudge re-fetches it) skips the setState and the re-render of every bubble
+  const activeJson = useRef<string | null>(null)
+  // pages older than the newest one, loaded by "Load earlier messages"
+  const [older, setOlder] = useState<{ messages: UiMessage[]; hasMore: boolean } | null>(null)
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  // the list's distance from its bottom before older messages were prepended
+  const prependAnchor = useRef<number | null>(null)
   // the opened channel:key names conversations of several companies: which one (the API's 409)
   const [ambiguous, setAmbiguous] = useState<{ ref: string; candidates: ThreadCandidate[] } | null>(null)
   // the caller sees conversations of more than one company: rows and the header name the company
@@ -511,8 +519,10 @@ function ChatsPage() {
           labels?: string[]
           is_group?: boolean
           messages: UiMessage[]
+          has_more?: boolean
         }>(withThreadId(`whatsapp/threads/${activeId.key}`, activeId.thread_id))
         settle(th.thread_id)
+        if (unchangedJson(activeJson, th)) return
         setActive({
           channel: 'whatsapp',
           key: th.wa_id,
@@ -539,6 +549,7 @@ function ChatsPage() {
           contact_name: th.contact_name,
           labels: th.labels,
           messages: th.messages,
+          has_more: th.has_more,
         })
       } else {
         const th = await api<{
@@ -565,8 +576,10 @@ function ChatsPage() {
           human_window_expires_at?: string | null
           is_group?: boolean
           messages: UiMessage[]
+          has_more?: boolean
         }>(withThreadId(`messaging/threads/${activeId.channel}/${activeId.key}`, activeId.thread_id))
         settle(th.thread_id)
+        if (unchangedJson(activeJson, th)) return
         setActive({
           channel: th.channel,
           key: th.key,
@@ -590,11 +603,14 @@ function ChatsPage() {
           human_window_open: th.human_window_open,
           human_window_expires_at: th.human_window_expires_at,
           messages: th.messages,
+          has_more: th.has_more,
         })
       }
       setMissingRef(null)
       setAmbiguous(null)
     } catch (e) {
+      // the next good answer must land even if it matches the last one
+      activeJson.current = null
       // a conversation that does not exist (or is out of scope) says so rather
       // than leaving the empty "pick a conversation" placeholder
       if (e instanceof ApiError && e.status === 404) {
@@ -891,9 +907,52 @@ function ChatsPage() {
     }
   }, [activeContactId, activeCompany])
 
+  // follow the newest message (not the count: loading older pages must not jump to the bottom)
+  const newestId = (combinedOn && combined ? combined.messages : active?.messages)?.at(-1)?.id
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight })
-  }, [active?.messages.length, combinedOn, combined?.messages.length])
+  }, [newestId, combinedOn])
+
+  // older messages went in above: hold the reader at the message they were on
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    if (el && prependAnchor.current != null) el.scrollTop = el.scrollHeight - prependAnchor.current
+    prependAnchor.current = null
+  }, [older])
+
+  // a fresh conversation starts from its newest page
+  useEffect(() => {
+    setOlder(null)
+    setLoadingOlder(false)
+    activeJson.current = null
+  }, [activeId?.channel, activeId?.key, activeId?.thread_id])
+
+  const loadOlder = async () => {
+    if (!active || loadingOlder) return
+    const oldest = (older?.messages.length ? older.messages : active.messages)[0]
+    if (oldest?.pk == null) return
+    const forThread = threadIdentity(active)
+    setLoadingOlder(true)
+    try {
+      const page = await api<{ messages: UiMessage[]; has_more?: boolean }>(
+        withThreadId(`${threadPath(active)}?before=${oldest.pk}&limit=50`, active.thread_id),
+      )
+      const el = scrollRef.current
+      if (el) prependAnchor.current = el.scrollHeight - el.scrollTop
+      setOlder((prev) =>
+        // dropped if the operator moved to another conversation meanwhile
+        activeIdentityRef.current !== forThread
+          ? prev
+          : { messages: [...(page.messages ?? []), ...(prev?.messages ?? [])], hasMore: !!page.has_more },
+      )
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setLoadingOlder(false)
+    }
+  }
+  const activeIdentityRef = useRef<string | null>(null)
+  activeIdentityRef.current = active ? threadIdentity(active) : null
 
   // a quote belongs to the chat it was picked in
   useEffect(() => setReplyTo(null), [activeId])
@@ -1557,9 +1616,19 @@ function ChatsPage() {
     /** A past SIP phone call. */
     _sipCall?: SipCall
   }
-  const baseMessages: TimelineItem[] = voiceOnly ? [] : combinedOn && combined ? combined.messages : active?.messages ?? []
+  // the open thread: its loaded older pages, then the newest page (deduped at the seam)
+  const threadMessages = useMemo(() => {
+    const latest = active?.messages ?? []
+    if (!older?.messages.length) return latest
+    const ids = new Set(latest.map((m) => m.id))
+    return [...older.messages.filter((m) => !ids.has(m.id)), ...latest]
+  }, [active?.messages, older])
+  const threadHasMore = older ? older.hasMore : !!active?.has_more
+  const showLoadOlder = !voiceOnly && !combinedOn && threadHasMore
+  const baseMessages: TimelineItem[] = voiceOnly ? [] : combinedOn && combined ? combined.messages : threadMessages
   const oldestLoadedTs = baseMessages[0]?.ts
-  const fullyLoaded = baseMessages.length < 50 // page size — older pages exist past 50
+  // everything is on screen: the merged view's page is 200, a thread says has_more
+  const fullyLoaded = combinedOn && combined ? baseMessages.length < 200 : !threadHasMore
   // Calls stay in the channel they happened on: the WhatsApp thread shows its
   // own recordings; every AI call (any transport) shows once in "All channels".
   const callItems: TimelineItem[] =
@@ -1589,15 +1658,20 @@ function ChatsPage() {
   const aiFeedback = useAiFeedback(displayMessages)
   // an email's 2nd, 3rd… attachment is its own message: shown inside that mail's card
   const emailParts = new Map<number, UiMessage[]>()
+  const inEmailCard = new Set<UiMessage>()
   {
     const cards = new Set(displayMessages.filter((m) => m.email && m.pk).map((m) => m.pk))
     for (const m of displayMessages)
-      if (m.email_part_of && cards.has(m.email_part_of))
-        emailParts.set(m.email_part_of, [...(emailParts.get(m.email_part_of) ?? []), m])
+      if (m.email_part_of && cards.has(m.email_part_of)) {
+        const parts = emailParts.get(m.email_part_of)
+        if (parts) parts.push(m)
+        else emailParts.set(m.email_part_of, [m])
+        inEmailCard.add(m)
+      }
   }
   const grouped: { day: string; items: TimelineItem[] }[] = []
   for (const m of displayMessages) {
-    if (m.email_part_of && emailParts.get(m.email_part_of)?.includes(m)) continue
+    if (inEmailCard.has(m)) continue
     const day = dayLabel(m.ts, f, t)
     const last = grouped[grouped.length - 1]
     if (last && last.day === day) last.items.push(m)
@@ -1614,6 +1688,8 @@ function ChatsPage() {
   {
     let prevContact: string | null = null
     let prevAcct: string | null = null
+    // accounts already seen earlier in the (chronological) timeline
+    const seenAccts = new Set<string>()
     for (const m of displayMessages) {
       const contact = combinedOn && m.channel && m.key ? threadIdentity({ channel: m.channel, key: m.key, thread_id: m.thread_id }) : null
       if (contact !== null) {
@@ -1626,7 +1702,7 @@ function ChatsPage() {
       if (m.account_id) {
         if (prevAcct !== null && m.account_id !== prevAcct && !switchNotices.has(m.id)) {
           const provider = waAccounts.find((a) => a.id === m.account_id)?.provider
-          const seenBefore = displayMessages.some((x) => x !== m && x.account_id === m.account_id && x.ts < m.ts)
+          const seenBefore = seenAccts.has(m.account_id)
           switchNotices.set(
             m.id,
             t(
@@ -1642,6 +1718,7 @@ function ChatsPage() {
           )
         }
         prevAcct = m.account_id
+        seenAccts.add(m.account_id)
       }
     }
   }
@@ -2284,6 +2361,13 @@ function ChatsPage() {
                 {displayMessages.length === 0 && (
                   <div className="py-10 text-center text-[13px] text-text-muted">
                     {t(active.channel === 'email' ? 'chats.page.noMessagesEmail' : 'chats.page.noMessages')}
+                  </div>
+                )}
+                {showLoadOlder && (
+                  <div className="mb-2 flex justify-center">
+                    <Button variant="secondary" size="sm" onClick={() => void loadOlder()} disabled={loadingOlder}>
+                      {t(loadingOlder ? 'chats.page.loadingEarlier' : 'chats.page.loadEarlier')}
+                    </Button>
                   </div>
                 )}
                 {grouped.map((g) => (

@@ -105,6 +105,8 @@ export const chats: Overlay<Messages['chats']> = {
     noSummary: 'No summary yet — just press refresh.',
     steerWa: 'Steer the AI (Guide) or type what it should say word for word (Takeover)…',
     noMessagesEmail: 'No messages yet — write the first email below.',
+    loadEarlier: 'Load older messages lah',
+    loadingEarlier: 'Loading ah…',
     noMessages: 'No messages yet — say hi below lah.',
     combinedReadOnly: 'This one combines every channel — to reply, pick a channel above first.',
     attachWindowClosed: 'Window closed already — media can only go out while the 24h window is open',

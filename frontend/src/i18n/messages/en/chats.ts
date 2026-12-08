@@ -492,6 +492,8 @@ export const chats = {
     liveTranscriptSip: 'Live transcript — AI phone call',
     end: 'End',
     noMessagesEmail: 'No messages yet — compose the first email below.',
+    loadEarlier: 'Load earlier messages',
+    loadingEarlier: 'Loading…',
     noMessages: 'No messages yet — say hello below.',
     voiceCallAt: 'Voice call · {time}',
     systemNote: '{text} · {time}',

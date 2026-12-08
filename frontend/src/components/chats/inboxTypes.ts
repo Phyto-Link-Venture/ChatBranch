@@ -286,7 +286,10 @@ export interface UiThreadSummary {
 }
 
 export interface UiThread extends Omit<UiThreadSummary, 'last_message' | 'last_ts'> {
+  /** The newest page of the conversation (50); older pages load on request. */
   messages: UiMessage[]
+  /** An older page exists before `messages` (`?before=<oldest pk>`). */
+  has_more?: boolean
 }
 
 /** The raw /api/inbox/threads row. */
