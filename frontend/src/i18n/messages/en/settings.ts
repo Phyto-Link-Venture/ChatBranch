@@ -565,6 +565,20 @@ export const settings = {
     loadFailed: 'The System email settings are unavailable.',
   },
   security: {
+    signup: {
+      title: 'Self sign-up',
+      intro: 'Let a new company create its own account from the sign-in page: they enter their company, a username and their email, and get a link to choose their password. Each one becomes a new company with its own admin, who can’t see or change anything outside it.',
+      toggle: 'Let new companies sign up on their own',
+      aiCap: 'AI spending cap for each new company (per month)',
+      aiCapHint: 'In {currency}. 0 = no cap. Only your organization can change a company’s cap later (AI pricing & credit).',
+      link: 'Sign-up page: {url}',
+      notReady: 'Sign-up emails can’t be sent yet: {detail}',
+      recentTitle: 'Recent sign-ups',
+      none: 'No sign-ups yet.',
+      status: { pending: 'Waiting for the email link', expired: 'Link expired', completed: 'Account created' },
+      save: 'Save',
+      saved: 'Saved.',
+    },
     policyTitle: 'Two-step sign-in',
     policyIntro:
       'Ask for a code from an authenticator app at every sign-in. People who must use it and haven’t set it up are taken to the setup screen before anything else.',

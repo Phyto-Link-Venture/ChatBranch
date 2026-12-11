@@ -123,3 +123,25 @@ export function passwordProblem(t: TFunction, code: string | undefined, min: num
 
 /** Minutes to wait, from a refusal's Retry-After seconds. */
 export const minutesFrom = (seconds: number | undefined) => Math.max(1, Math.ceil((seconds ?? 60) / 60))
+
+/** Settings → Security → Self sign-up (GET/PUT /api/settings/signup, security.manage). */
+export interface SignupSettings {
+  enabled: boolean
+  ai_cap: number
+  currency: string
+  link_hours: number
+  signup_url: string | null
+  ready: boolean
+  problem: string | null
+  detail: string | null
+  recent: {
+    company: string
+    username: string
+    email: string
+    requested_at: string
+    status: 'pending' | 'expired' | 'completed'
+    completed_at: string | null
+    entity_id: number | null
+    entity_name: string | null
+  }[]
+}

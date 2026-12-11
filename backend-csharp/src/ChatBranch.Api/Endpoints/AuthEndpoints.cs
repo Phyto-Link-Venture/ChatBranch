@@ -172,6 +172,8 @@ public static class AuthEndpoints
         app.MapTwoFactorEndpoints();
         // the welcome email: the public set-password link + Settings → System email
         app.MapPasswordLinkEndpoints();
+        // self sign-up: a new company + its admin from the public /signup page (off by default)
+        app.MapSignupEndpoints();
         app.MapSystemEmailEndpoints();
     }
 

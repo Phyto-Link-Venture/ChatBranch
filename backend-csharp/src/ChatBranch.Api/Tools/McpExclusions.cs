@@ -154,6 +154,9 @@ public static class McpExclusions
             "credentials: resetting someone's two-step sign-in (a lost phone) is a person's decision at /users — sessions only, API keys get 403"),
         new("GET", "/api/settings/security", SecurityPolicy),
         new("PUT", "/api/settings/security", SecurityPolicy),
+        // self sign-up's switch + the AI cap a new company starts with (part of the security policy)
+        new("GET", "/api/settings/signup", SecurityPolicy),
+        new("PUT", "/api/settings/signup", SecurityPolicy),
         // Settings → System email: the SMTP login sign-in emails go out through
         new("GET", "/api/settings/system-email", "the System email (SMTP for welcome emails and password links) — " + CredentialRead),
         new("PUT", "/api/settings/system-email", "the System email's SMTP login — " + Credentials),

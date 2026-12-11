@@ -111,6 +111,16 @@ SHA-256 of the link's token; the token itself is never stored) · `purpose`
 `revoked_at` (a newer link, a deactivation, an email or password change). A
 one-time set-password link — `docs/security.md` "The welcome email".
 
+### `crm_signuprequest`
+`company_name` · `username` · `email` · `token_hash` (**unique**,
+`uniq_signuprequest_hash` — SHA-256 of the emailed link's token) · `ip` (the
+per-address hourly limit) · `created_at` · `expires_at` (24 h) · `used_at` ·
+`user_id` / `entity_id` (the login and company it created; null until used). A
+self sign-up waiting for its email link — nothing else exists until the link is
+used (`Api/Security/SelfSignup.cs`, `docs/security.md` "Self sign-up"). An
+address that already has a login gets a row that is born used (it only counts
+towards the limits).
+
 ### `crm_role` · `crm_rolepermission`
 `crm_role`: `slug` · `label` · `is_system` · `created_at`.
 `crm_rolepermission`: `role` (slug) · `capability` · `allowed` · `updated_at` —

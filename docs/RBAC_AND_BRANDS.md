@@ -510,6 +510,7 @@ Admins keep the tenant-wide view. Tests: `QaScopeFixesTests`.
 | `/api/settings/ai-providers` | `settings.ai_keys.manage` | Settings → AI keys & models |
 | `/api/settings?keys=` (raw key/value store, secrets masked; a bound person who is not a company admin is refused) | `settings.raw.view` | no page — API callers |
 | `/api/settings/security` (the two-step sign-in policy + enrollment counts; organization-level — a bound person is refused) | `security.manage` | Settings → Security |
+| `/api/settings/signup` (self sign-up's switch, the AI cap a new company starts with, the latest sign-ups; organization-level — a bound person is refused) | `security.manage` | Settings → Security |
 | `/api/settings/system-email` (the sign-in emails' SMTP mailbox, password masked; organization-level — a bound person is refused) | `app_keys.manage` | Settings → System email |
 | `/api/auth/roles`, `/api/auth/permissions`, `/api/auth/channel-access` | `users.view`, `users.manage`, `rbac.manage` | Permissions, Users |
 | `/api/auth/audit` (the legacy Users-page feed) | `users.view`, `users.manage` | API callers |

@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react'
@@ -12,6 +13,7 @@ import {
   type TwoFactorChallenge,
 } from '@/lib/auth'
 import { minutesFrom } from '@/lib/security'
+import { API } from '@/lib/apiBase'
 import { Logo } from '@/components/shell/Logo'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
 import { useT } from '@/i18n'
@@ -36,6 +38,9 @@ export default function LoginPage() {
   const [expired, setExpired] = useState(false)
   // arrived from the welcome email's set-password page
   const [passwordSet, setPasswordSet] = useState(false)
+  const [accountCreated, setAccountCreated] = useState(false)
+  // self sign-up open on this ChatBranch (GET /api/auth/signup) — then "Create an account" shows
+  const [signupOpen, setSignupOpen] = useState(false)
   // step 2: the password was right, two-step sign-in is on
   const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null)
   const [code, setCode] = useState('')
@@ -45,6 +50,17 @@ export default function LoginPage() {
     const q = new URLSearchParams(window.location.search)
     if (q.get('expired')) setExpired(true)
     if (q.get('password_set')) setPasswordSet(true)
+    if (q.get('account_created')) setAccountCreated(true)
+    let cancelled = false
+    fetch(`${API}/auth/signup`)
+      .then(async (res) => {
+        const data = (await res.json().catch(() => ({}))) as { enabled?: boolean }
+        if (!cancelled && res.ok && data.enabled) setSignupOpen(true)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   /** A refusal in the reader's language — the server's `code` says why. */
@@ -246,7 +262,7 @@ export default function LoginPage() {
 
             {passwordSet && !error && (
               <div role="status" className="mt-4 rounded-lg border border-green/30 bg-green/10 px-3 py-2 text-[12.5px] text-[color:var(--green-ink)]">
-                {t('auth.login.passwordSet')}
+                {accountCreated ? t('auth.login.accountCreated') : t('auth.login.passwordSet')}
               </div>
             )}
             {expired && !error && (
@@ -269,7 +285,16 @@ export default function LoginPage() {
               {t('auth.login.signIn')}
             </button>
 
-            <p className="mt-5 text-center text-[12px] leading-relaxed text-text-muted">{t('auth.login.provisioned')}</p>
+            {signupOpen ? (
+              <Link
+                href="/signup"
+                className="mt-5 block text-center text-[12.5px] font-semibold text-text-primary underline-offset-2 hover:underline"
+              >
+                {t('auth.login.createAccount')}
+              </Link>
+            ) : (
+              <p className="mt-5 text-center text-[12px] leading-relaxed text-text-muted">{t('auth.login.provisioned')}</p>
+            )}
           </form>
         )}
 

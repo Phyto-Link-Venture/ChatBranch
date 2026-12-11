@@ -47,6 +47,8 @@ public static class RateLimiting
         if (post && (p == "/api/auth/login" || p == "/api/auth/login/2fa")) return Login;
         // the welcome email's set-password link (read + submit) counts like a sign-in step
         if (p == "/api/auth/set-password" || p.StartsWith("/api/auth/set-password/", StringComparison.Ordinal)) return Login;
+        // self sign-up (the form, its emailed link, choosing the password) counts like a sign-in step too
+        if (p == "/api/auth/signup" || p.StartsWith("/api/auth/signup/", StringComparison.Ordinal)) return Login;
         if (post && p.StartsWith("/api/widget/", StringComparison.Ordinal)
             && (p.EndsWith("/session", StringComparison.Ordinal) || p.EndsWith("/messages", StringComparison.Ordinal)))
             return Widget;

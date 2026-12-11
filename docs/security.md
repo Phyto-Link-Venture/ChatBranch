@@ -111,6 +111,35 @@ Any authenticator app works (Google Authenticator, Microsoft Authenticator,
   (`password_too_short`, `password_common`, `password_is_username`) the dashboard
   translates.
 
+### Self sign-up
+
+Off by default; a superadmin opens it at Settings → Security (`GET/PUT
+/api/settings/signup`, `security.manage`, Settings `self_signup_enabled` +
+`self_signup_ai_cap`). Code: `Api/Security/SelfSignup.cs`,
+`Endpoints/SignupEndpoints.cs`; tests `SignupTests`.
+
+- **The form** (`/signup` → `POST /api/auth/signup {company, username, email}`)
+  creates NOTHING but a `crm_signuprequest` row and an email with a one-time link
+  (24 h, only its SHA-256 stored). A hidden field only bots fill is answered the
+  same and ignored; ≤ 5 requests per client IP and ≤ 3 per email an hour; the route
+  is limited per IP like the sign-in. A taken username is refused (409) — usernames
+  are not secret, they are typed at every sign-in — but an email that already has
+  a login is NEVER revealed: the form answers the same and that address gets a
+  "you already have a login" email instead of a link.
+- **The link** (`/set-password?signup=…` → `GET /api/auth/signup/{token}`,
+  `POST /api/auth/signup/complete {token, password}`): the password policy, then
+  ONE transaction claims the link and creates a new TOP-LEVEL entity (the
+  company), the login as its **company admin** (admin capabilities bounded to that
+  company — never the organization, another company, org-level settings or a new
+  top-level entity) and the company's monthly AI cap (default 20 in the billing
+  currency, marked as set by a billing manager so the company admin can't lift
+  it). A username or email taken in the meantime rolls everything back (409).
+- **Never joins an existing company**: the same company name becomes a separate
+  company (its own slug), and the admins' notification says it may be a duplicate.
+- Audited `signup.requested` / `signup.existing_email` / `signup.failed` /
+  `signup.completed` (+ `entity.create`, `user.create`); the organization's admins
+  get a notification (category admin, kind `signup`).
+
 ### The welcome email and set-password links
 
 New users don't get a password by email — **no email ever contains one**. With an

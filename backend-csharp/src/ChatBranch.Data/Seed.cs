@@ -471,6 +471,15 @@ public static class Seed
             + "\"used_at\" TEXT NULL, \"revoked_at\" TEXT NULL, "
             + "CONSTRAINT \"uniq_passwordtoken_hash\" UNIQUE (\"token_hash\")");
         AddIndexIfMissing(db, "ix_passwordtoken_user", "crm_passwordtoken", "\"user_id\"");
+        // ---- self sign-up: requests waiting for their email link (crm_signuprequest) ----
+        AddTableIfMissing(db, "crm_signuprequest",
+            "\"id\" INTEGER NOT NULL CONSTRAINT \"PK_crm_signuprequest\" PRIMARY KEY AUTOINCREMENT, "
+            + "\"company_name\" TEXT NOT NULL, \"username\" TEXT NOT NULL, \"email\" TEXT NOT NULL, "
+            + "\"token_hash\" TEXT NOT NULL, \"ip\" TEXT NOT NULL, \"created_at\" TEXT NOT NULL, "
+            + "\"expires_at\" TEXT NOT NULL, \"used_at\" TEXT NULL, \"user_id\" INTEGER NULL, \"entity_id\" INTEGER NULL, "
+            + "CONSTRAINT \"uniq_signuprequest_hash\" UNIQUE (\"token_hash\")");
+        AddIndexIfMissing(db, "ix_signuprequest_email", "crm_signuprequest", "\"email\"");
+        AddIndexIfMissing(db, "ix_signuprequest_ip", "crm_signuprequest", "\"ip\"");
         // one conversation per customer PER COMPANY (incident 2026-10-11): the stored
         // company, its backfill, and (channel, key) → (channel, key, company) uniqueness
         AddColumnIfMissing(db, "crm_thread", "company_entity_id", "INTEGER NULL");

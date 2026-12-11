@@ -16,7 +16,9 @@ const INPUT =
 /** GET /api/auth/set-password/{token} for a live link. */
 interface LinkInfo {
   username: string
-  purpose: 'invite' | 'reset'
+  purpose: 'invite' | 'reset' | 'signup'
+  /** self sign-up only: the company that will be created */
+  company?: string
   expires_at: string
   password_min_length: number
   password_policy: 'strict' | 'demo'
@@ -28,6 +30,13 @@ type State =
   | { kind: 'limited' }
   | { kind: 'ready'; token: string; info: LinkInfo }
 
+/** A self sign-up link (`?signup=`) reads + submits through /api/auth/signup instead. */
+const linkFromUrl = () => {
+  const q = new URLSearchParams(window.location.search)
+  const signup = q.get('signup') ?? ''
+  return signup ? { token: signup, signup: true } : { token: q.get('token') ?? '', signup: false }
+}
+
 /**
  * The welcome email's link (and an admin's password reset link): choose your own
  * password. Public — rendered bare by the Shell like /login; the one-time token in
@@ -36,6 +45,8 @@ type State =
  * The rules are shown as the person types; the server's password policy decides.
  * On success: /login with a "password set — sign in" notice (two-step sign-in, when
  * the organization requires it, is handled by the sign-in).
+ * A self sign-up link (`?signup=…`) uses the same screen: choosing the password creates
+ * the person's company and login (POST /api/auth/signup/complete).
  */
 export default function SetPasswordPage() {
   const t = useT()
@@ -47,15 +58,17 @@ export default function SetPasswordPage() {
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [signup, setSignup] = useState(false)
 
   useEffect(() => {
-    const token = new URLSearchParams(window.location.search).get('token') ?? ''
+    const { token, signup: isSignup } = linkFromUrl()
+    setSignup(isSignup)
     if (!token) {
       setState({ kind: 'invalid' })
       return
     }
     let cancelled = false
-    fetch(`${API}/auth/set-password/${encodeURIComponent(token)}`)
+    fetch(`${API}/auth/${isSignup ? 'signup' : 'set-password'}/${encodeURIComponent(token)}`)
       .then(async (res) => {
         if (cancelled) return
         if (res.status === 429) return setState({ kind: 'limited' })
@@ -92,17 +105,19 @@ export default function SetPasswordPage() {
     if (password !== confirm) return setError(t('auth.setPassword.mismatch'))
     setBusy(true)
     try {
-      const res = await fetch(`${API}/auth/set-password`, {
+      const res = await fetch(`${API}/auth/${signup ? 'signup/complete' : 'set-password'}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: state.token, password }),
       })
       if (res.ok) {
-        router.replace('/login?password_set=1')
+        router.replace(signup ? '/login?password_set=1&account_created=1' : '/login?password_set=1')
         return
       }
       const data = (await res.json().catch(() => ({}))) as { detail?: string; code?: string; min?: number }
       if (res.status === 404) setState({ kind: 'invalid' })
+      else if (data.code === 'username_taken') setError(t('auth.signup.errors.takenLater'))
+      else if (data.code === 'email_taken') setError(t('auth.signup.errors.emailTaken'))
       else if (res.status === 429) setError(t('auth.setPassword.rateLimited'))
       else setError(passwordProblem(t, data.code, data.min) ?? data.detail ?? `HTTP ${res.status}`)
     } catch {
@@ -132,13 +147,15 @@ export default function SetPasswordPage() {
               {state.kind === 'limited' ? t('auth.setPassword.rateLimited') : t('auth.setPassword.invalidTitle')}
             </h1>
             {state.kind === 'invalid' && (
-              <p className="mt-2 text-[13.5px] leading-relaxed text-text-muted">{t('auth.setPassword.invalidBody')}</p>
+              <p className="mt-2 text-[13.5px] leading-relaxed text-text-muted">
+                {signup ? t('auth.setPassword.invalidBodySignup') : t('auth.setPassword.invalidBody')}
+              </p>
             )}
             <Link
-              href="/login"
+              href={signup ? '/signup' : '/login'}
               className="mt-6 flex h-11 w-full items-center justify-center rounded-lg bg-primary text-[14px] font-semibold text-on-primary transition-opacity hover:opacity-90"
             >
-              {t('auth.setPassword.toLogin')}
+              {signup ? t('auth.setPassword.signupAgain') : t('auth.setPassword.toLogin')}
             </Link>
           </div>
         )}
@@ -151,10 +168,16 @@ export default function SetPasswordPage() {
           >
             <div className="eyebrow">{t('auth.setPassword.eyebrow')}</div>
             <h1 id="set-password-title" className="display mt-1 text-[30px] leading-[1.05] text-text-heading">
-              {info.purpose === 'reset' ? t('auth.setPassword.titleReset') : t('auth.setPassword.titleInvite')}
+              {info.purpose === 'signup'
+                ? t('auth.setPassword.titleSignup')
+                : info.purpose === 'reset'
+                  ? t('auth.setPassword.titleReset')
+                  : t('auth.setPassword.titleInvite')}
             </h1>
             <p className="mt-1.5 text-[13.5px] text-text-muted">
-              {t('auth.setPassword.subtitle', { username: info.username })}
+              {info.purpose === 'signup'
+                ? t('auth.setPassword.subtitleSignup', { company: info.company ?? '', username: info.username })
+                : t('auth.setPassword.subtitle', { username: info.username })}
             </p>
             <div className="mt-5 border-t border-text-primary/80" />
 

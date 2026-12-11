@@ -567,6 +567,20 @@ export const settings: Dict<typeof source> = {
     loadFailed: 'Tetapan E-mel sistem tidak tersedia.',
   },
   security: {
+    signup: {
+      title: 'Pendaftaran sendiri',
+      intro: 'Benarkan syarikat baharu mencipta akaun sendiri dari halaman log masuk: mereka masukkan syarikat, nama pengguna dan e-mel, dan menerima pautan untuk memilih kata laluan. Setiap satu menjadi syarikat baharu dengan pentadbirnya sendiri, yang tidak dapat melihat atau mengubah apa-apa di luarnya.',
+      toggle: 'Benarkan syarikat baharu mendaftar sendiri',
+      aiCap: 'Had perbelanjaan AI untuk setiap syarikat baharu (sebulan)',
+      aiCapHint: 'Dalam {currency}. 0 = tiada had. Hanya organisasi anda boleh mengubah had syarikat kemudian (Harga & kredit AI).',
+      link: 'Halaman pendaftaran: {url}',
+      notReady: 'E-mel pendaftaran belum boleh dihantar: {detail}',
+      recentTitle: 'Pendaftaran terkini',
+      none: 'Belum ada pendaftaran.',
+      status: { pending: 'Menunggu pautan e-mel', expired: 'Pautan tamat tempoh', completed: 'Akaun dicipta' },
+      save: 'Simpan',
+      saved: 'Disimpan.',
+    },
     policyTitle: 'Log masuk dua langkah',
     policyIntro:
       'Minta kod daripada aplikasi pengesah setiap kali log masuk. Mereka yang wajib menggunakannya tetapi belum menyediakannya dibawa ke skrin persediaan sebelum perkara lain.',

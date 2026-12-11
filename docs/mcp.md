@@ -748,6 +748,8 @@ conversation route.
 | `POST /api/v1/users/{id:int}/2fa/reset` | credentials: resetting someone's two-step sign-in (a lost phone) is a person's decision at /users — sessions only, API keys get 403 |
 | `GET /api/settings/security` | the organization's sign-in security policy (require_2fa) is set by a person (security.manage), never by an AI acting as one |
 | `PUT /api/settings/security` | the organization's sign-in security policy (require_2fa) is set by a person (security.manage), never by an AI acting as one |
+| `GET /api/settings/signup` | the organization's sign-in security policy (require_2fa) is set by a person (security.manage), never by an AI acting as one |
+| `PUT /api/settings/signup` | the organization's sign-in security policy (require_2fa) is set by a person (security.manage), never by an AI acting as one |
 | `GET /api/settings/system-email` | the System email (SMTP for welcome emails and password links) — credential settings page (masked secrets + webhook verify tokens) — no operator task needs it from an AI |
 | `PUT /api/settings/system-email` | the System email's SMTP login — credential write: it stores provider/app secrets (tokens, passwords, API keys) — a person enters those in the dashboard; tools never carry secrets |
 | `POST /api/settings/system-email/test` | sends a test email through the System email's SMTP login to the person at the keyboard — part of entering credentials |

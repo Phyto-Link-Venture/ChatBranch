@@ -39,6 +39,29 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.6.0',
+    date: '2026-12-11',
+    title: { en: 'Sign up on your own', ms: 'Daftar sendiri', zh: '自助注册' },
+    changes: [
+      {
+        kind: 'new',
+        text: {
+          en: 'New companies can create their own account from the sign-in page: enter the company, a username and an email, then choose a password from the emailed link. Each sign-up gets its own company and admin. Switch it on in Settings → Security.',
+          ms: 'Syarikat baharu boleh mencipta akaun sendiri dari halaman log masuk: masukkan syarikat, nama pengguna dan e-mel, kemudian pilih kata laluan melalui pautan dalam e-mel. Setiap pendaftaran mendapat syarikat dan pentadbirnya sendiri. Hidupkannya dalam Tetapan → Keselamatan.',
+          zh: '新公司可以在登录页自行创建账号：填写公司、用户名和邮箱，然后通过邮件中的链接设置密码。每次注册都会得到独立的公司和管理员。在“设置 → 安全”中开启。',
+        },
+      },
+      {
+        kind: 'new',
+        text: {
+          en: 'Each company that signs up starts with a monthly AI spending cap you choose (20 by default).',
+          ms: 'Setiap syarikat yang mendaftar bermula dengan had perbelanjaan AI bulanan yang anda pilih (20 secara lalai).',
+          zh: '每家自助注册的公司都会有您设定的每月 AI 消费上限（默认 20）。',
+        },
+      },
+    ],
+  },
+  {
     version: '1.5.0',
     date: '2026-11-20',
     title: { en: 'Channel access by role', ms: 'Akses saluran mengikut peranan', zh: '按角色设置渠道访问权限' },

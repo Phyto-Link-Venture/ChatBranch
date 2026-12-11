@@ -44,6 +44,9 @@ public class RateLimitTests : IClassFixture<RateLimitedFactory>
     {
         Assert.Equal(RateLimiting.Login, RateLimiting.Classify("GET", "/api/auth/set-password/abc", false));
         Assert.Equal(RateLimiting.Login, RateLimiting.Classify("POST", "/api/auth/set-password", false));
+        Assert.Equal(RateLimiting.Login, RateLimiting.Classify("POST", "/api/auth/signup", false));
+        Assert.Equal(RateLimiting.Login, RateLimiting.Classify("GET", "/api/auth/signup/abc", false));
+        Assert.Equal(RateLimiting.Login, RateLimiting.Classify("POST", "/api/auth/signup/complete", false));
         var c = _f.From(NewPeer());
         var token = PasswordLinks.NewToken();
         for (var i = 0; i < 3; i++)

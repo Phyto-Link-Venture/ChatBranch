@@ -131,6 +131,32 @@ public class PasswordToken
     public DateTime? RevokedAt { get; set; }
 }
 
+/// <summary>
+/// A self sign-up waiting for its email to be confirmed (<c>crm_signuprequest</c>): what the
+/// person typed on <c>/signup</c> and the one-time link we emailed them. Nothing else exists
+/// yet — the company (a new top-level entity) and the login (its company admin) are created
+/// only when the link is used and a password chosen (<c>Security/SelfSignup.cs</c>), so a bot
+/// filling the form leaves no companies or logins behind. Only the link's SHA-256 is stored.
+/// </summary>
+public class SignupRequest
+{
+    public int Id { get; set; }
+    public string CompanyName { get; set; } = "";
+    public string Username { get; set; } = "";
+    public string Email { get; set; } = "";
+    /// <summary>Lowercase hex SHA-256 of the token in the link (never the token itself).</summary>
+    public string TokenHash { get; set; } = "";
+    /// <summary>The client address that asked (the per-address hourly limit).</summary>
+    public string Ip { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    /// <summary>When the account was created with it (null = not used).</summary>
+    public DateTime? UsedAt { get; set; }
+    /// <summary>The login and company it created (null until used).</summary>
+    public int? UserId { get; set; }
+    public int? EntityId { get; set; }
+}
+
 public static class PasswordTokenPurposes
 {
     /// <summary>The welcome email of a new login (no password yet).</summary>

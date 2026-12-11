@@ -365,7 +365,14 @@ When you fix one of these, update this table, `README.md` and
   `GET/POST /api/auth/set-password` + the bare `/set-password` page; mail goes out
   through Settings → System email, else the default mail settings
   (`Api/Security/PasswordLinks.cs`, `SystemEmail.cs`, `WelcomeEmail.cs`; no
-  "Forgot password?" by design; `WelcomeEmailTests`). The `X-Role` header only works while NO Profile rows exist
+  "Forgot password?" by design; `WelcomeEmailTests`). **Self sign-up** (off by default, Settings → Security,
+  `GET/PUT /api/settings/signup`): the public `/signup` form →
+  `crm_signuprequest` + an emailed one-time link (`/set-password?signup=…`, 24 h);
+  choosing the password creates a NEW top-level entity + its company admin + the
+  company's AI cap (`self_signup_ai_cap`, default 20) in one transaction; never
+  joins an existing company, never reveals whether an email has a login
+  (`Api/Security/SelfSignup.cs`, `Endpoints/SignupEndpoints.cs`, `SignupTests`;
+  `docs/security.md` "Self sign-up"). The `X-Role` header only works while NO Profile rows exist
   (pre-seed bootstrap). **Per-conversation routes**
   (`/api/whatsapp/threads/{key}/…`, `/api/messaging/threads/{channel}/{key}/…`,
   the inbox's `{channel}/{key}` routes, `/api/inbox/threads/{channel}/{key}/handover`)

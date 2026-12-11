@@ -55,8 +55,9 @@ const AssistantDock = dynamic(() => import('@/components/assistant/AssistantDock
 const FULL_BLEED: string[] = ['/chats', '/journeys', '/flow-builder', '/settings']
 
 /** Routes anyone may read, signed in or not, outside the operator shell
- *  (/set-password = the welcome email's one-time link to choose a password). */
-const PUBLIC_ROUTES = ['/help', '/offline', '/set-password']
+ *  (/set-password = the welcome email's one-time link to choose a password;
+ *  /signup = self sign-up, which the API keeps closed unless the organization opens it). */
+const PUBLIC_ROUTES = ['/help', '/offline', '/set-password', '/signup']
 
 /** Token the appearance/identity sync last ran for — once per sign-in. */
 let syncedToken: string | null = null
@@ -153,7 +154,8 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!authReady || !user) return
     // (a set-password link opened in a browser that holds someone's restricted session stays put)
-    if (user.restriction && pathname !== ACCOUNT_SETUP && pathname !== '/set-password') router.replace(ACCOUNT_SETUP)
+    if (user.restriction && pathname !== ACCOUNT_SETUP && pathname !== '/set-password' && pathname !== '/signup')
+      router.replace(ACCOUNT_SETUP)
   }, [authReady, user, pathname, router])
 
   useEffect(() => {

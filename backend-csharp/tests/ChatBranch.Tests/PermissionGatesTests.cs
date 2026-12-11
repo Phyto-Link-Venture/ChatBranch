@@ -221,6 +221,7 @@ public class PermissionGatesTests : IClassFixture<ApiFactory>
         ("/api/settings/ai-providers", new[] { "settings.ai_keys.manage" }),
         ("/api/settings?keys=quiet_start", new[] { "settings.raw.view" }),
         ("/api/settings/security", new[] { "security.manage" }),
+        ("/api/settings/signup", new[] { "security.manage" }),
         ("/api/updates/overview", new[] { "updates.overview" }),
         ("/api/settings/system-email", new[] { "app_keys.manage" }),
         // Test lab (testlab.run — superadmin only by default)
@@ -411,6 +412,8 @@ public class PermissionGatesTests : IClassFixture<ApiFactory>
         "/api/mcp", "/api/widget.js",
         // the welcome email's set-password link: the 256-bit one-time token is the credential (stored as a hash)
         "/api/auth/set-password/{token}",
+        // self sign-up: whether the public form is open, and its emailed one-time link (token stored as a hash)
+        "/api/auth/signup", "/api/auth/signup/{token}",
         // connecting an AI app by signing in: the start of the flow, reached by a browser
         // before anything (the request id it mints is meaningless alone, and the person's
         // own session is what approves it). The discovery documents are in the docs list
