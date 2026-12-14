@@ -1,23 +1,80 @@
-# ChatBranch
+<p align="center">
+  <img src="docs/brand/app-icon-source.png" alt="ChatBranch: a tree whose leaves are chat bubbles" width="160">
+</p>
 
-An industry-agnostic **multi-channel conversation platform** you can clone and
-configure for your own business. One operator dashboard, one AI brain and one
-contact record shared across WhatsApp, a website chat widget, email, Telegram,
-Messenger, Instagram, LINE, Viber, SMS (Twilio), WeChat, Zalo, TikTok and Douyin.
-Marketplace buyer chat (Shopee, Lazada, TikTok Shop) and AI phone calls are
-commercial modules — see **[Editions](#editions)**.
+<h1 align="center">ChatBranch</h1>
 
-It is a template, not a product: the domain logic lives in editable
-configuration (AI skills, a knowledge base, visual flows, tags, custom fields),
-not in the code. Configuring it for e-commerce, logistics, services or clinics
-is a settings exercise, not a fork — see
-**[docs/vertical-guide.md](docs/vertical-guide.md)**.
+<p align="center">
+  <b>Every customer conversation in one inbox, with an AI that answers for you.</b><br>
+  WhatsApp, email, Messenger, Instagram, Telegram, LINE, Viber, SMS, WeChat, Zalo and website chat, in one place.
+</p>
 
-> **It runs with zero API keys.** Every channel and every integration has a
-> sandbox mode: messages are stored locally, inbound traffic can be simulated
-> from the UI, and integration actions report a clean "skipped, not connected".
-> Clone, `npm run setup`, `npm run dev:all` and click through the whole product
-> before signing up for anything.
+<p align="center">
+  🌐 <a href="https://phytolink-venture.com/chatbranch"><b>Website</b></a> ·
+  🚀 <a href="https://chatbranch.phytolink-venture.com"><b>Live app</b></a> ·
+  📖 <a href="https://chatbranch.phytolink-venture.com/help/manual">User manual</a> ·
+  🎬 <a href="https://phytolink-venture.com/chatbranch#see-it-in-action">Watch the 45-second tour</a> ·
+  🆕 <a href="https://phytolink-venture.com/chatbranch/updates">What's new</a>
+</p>
+
+---
+
+## What it is
+
+ChatBranch is a shared inbox for a business's customer chats. Messages from every
+channel land in one list, one record per customer, so your team stops jumping
+between apps. An AI agent answers customers day and night in your own tone, from
+your own price lists and FAQs, and hands the chat to a person when it should.
+
+It is built in Malaysia by [Phyto Link Venture](https://phytolink-venture.com) and
+speaks English, Bahasa Melayu and Chinese. It is also a **template**: the business
+rules live in settings (AI skills, a knowledge base, journeys, tags, custom
+fields), not in the code, so a clinic, a shop or a logistics company configures
+it rather than forking it ([docs/vertical-guide.md](docs/vertical-guide.md)).
+
+> **It runs with zero API keys.** Every channel and integration has a sandbox
+> mode: messages are stored locally, inbound traffic can be simulated from the
+> dashboard, and integrations report a clean "skipped, not connected". Clone it,
+> run it, and click through the whole product before signing up for anything.
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/inbox.jpg" alt="The shared inbox: chats from every channel in one list"></td>
+    <td><img src="docs/screenshots/ai-playground.jpg" alt="The AI playground: chat with the AI as a customer would"></td>
+    <td><img src="docs/screenshots/persona-rules.jpg" alt="Persona and house rules for the AI"></td>
+  </tr>
+  <tr>
+    <td align="center">One inbox for the whole team</td>
+    <td align="center">Try the AI before customers do</td>
+    <td align="center">You set the AI's tone and rules</td>
+  </tr>
+</table>
+
+## What it does
+
+- **One shared inbox.** Every channel in one list. Assign chats, add labels and
+  private notes, save your own views. Photos, voice notes, videos and documents
+  open right in the chat.
+- **An AI that answers customers.** It replies in your tone, from your knowledge
+  base and house rules, books appointments, makes invoices and quotations, and
+  hands over to a person when it should. You choose: send automatically, review
+  risky replies, review everything, or watch it in shadow mode.
+- **It learns from your team.** A 👍 or 👎 on any AI reply, and every edit a
+  teammate makes, becomes a lesson a manager approves.
+- **Bookings.** The AI offers free times and books, moves or cancels them on
+  Google Calendar or ChatBranch's own calendar, with a Zoom or Google Meet link
+  if you like.
+- **Journeys and automations.** Follow-ups, reminders and hand-overs as simple
+  step lists, with a "let the AI decide" step when a rule isn't enough.
+- **Contacts.** One record per customer across every channel. Import from CSV,
+  Excel, a phone's contacts or Google Contacts.
+- **Open to your other tools.** A REST API with keys, an MCP server so AI apps
+  like Claude can use every dashboard feature, and Google, Shopify and Stripe
+  integrations.
+- **On your phone.** An installable web app and a phone app for the App Store
+  and Google Play, with push notifications.
+
+Every feature, in detail: **[docs/FEATURES.md](docs/FEATURES.md)**.
 
 ---
 
@@ -47,125 +104,37 @@ See **[COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md)**.
 
 ---
 
-## Features
+## Run it on your computer
 
-- **Unified inbox** (`/chats`) — every channel in one server-filtered list with
-  a filter pop-up, per-user saved views, labels, teams, assignment, private
-  notes, AI summaries and a live SSE stream (no polling), an emoji picker in the
-  composer, location / contact-card bubbles and — on WhatsApp and Telegram —
-  quoted replies and emoji reactions both ways. Customers' photos, voice notes,
-  videos (incl. video notes) and documents open right in the bubble: an audio
-  player with seek and speed, an inline video player, file cards with size and
-  Download — streamed through short-lived signed links.
-- **One AI brain for every channel** — skills (prompt instructions, sandboxed
-  JavaScript **tools** the model calls, **reply checks** that vet every draft,
-  and **connected apps**), a self-expiring knowledge base with document upload
-  and retrieval (keyword search out of the box, semantic search once an
-  embeddings key is set), per-contact memory, built-in date/time tools. Describe
-  a skill in plain words and the wizard drafts and tests the code.
-- **Calendar booking** — a connected-app skill lets the AI offer free times,
-  book, cancel and reschedule on Google Calendar (the assigned agent's own, an
-  outlet's or the organization's) or in ChatBranch itself with zero
-  credentials; a slot is held while the reply is reviewed and only booked when
-  it is sent. Every booking is on `/bookings`.
-- **Documents** — the AI (or a teammate, from the chat's info panel) makes PDF
-  invoices, quotations, receipts and letters with server-computed totals and
-  running numbers, sent as a file after the reply. Lay them out with the
-  designer, or match any existing document exactly with a **custom layout**: an
-  HTML template (start from "Malaysian classic", or upload your own invoice and
-  the AI rebuilds it), custom fields the AI asks for, the amount in words, all
-  printed by headless Chromium with JavaScript and the network off.
-- **AI monitor** (`/ai-monitor`) — every AI message is recorded; choose auto,
-  review risky replies, review everything, or shadow mode. Human-like delivery:
-  waits for the customer to finish, skips "ok/thanks", types, splits long
-  replies, and follows up when a conversation goes quiet. With an ElevenLabs key
-  it can answer with voice notes (WhatsApp, Telegram, Messenger, Instagram), and
-  customers' voice notes are transcribed so the AI reads the words. An AI master switch
-  with a weekly schedule, per-contact "never/always" and never-AI tags; every
-  hand-over to a person is tracked ("Needs human").
-- **AI playground** (`/ai-playground`) — chat with the AI as a customer would (a
-  made-up customer, a real contact or a copy of a real conversation) and see why
-  it answered: knowledge and lessons with scores, tools, checks, tokens and cost,
-  and what production would do (send, hold, hand over, block, AI off). Admins
-  try another model, an unsaved persona or parts switched off and compare two
-  set-ups side by side. Nothing is sent, stored or booked.
-- **The AI learns from your team** — 👍/👎 on any AI reply, and every approve /
-  edit / reject in the monitor, becomes a suggested lesson (an example, a
-  correction or a rule) that a manager approves.
-- **Contact books & identities** — import CSV / Excel / phone vCards or your
-  Google Contacts with column mapping and duplicate handling; each contact's
-  reachable channels are registered (WhatsApp numbers verified through a QR
-  number); invite links bind a customer's chat on another app to their record;
-  unknown customers can be asked who they are.
-- **Journeys** (`/journeys`, formerly the flow builder) — a step list for most
-  people, a canvas for power users, starter templates, a real execution engine
-  (triggers, waits, "follow up if no reply", hand-over, AI messages, calls, app
-  actions) and a Runs panel showing how many people reached each step. Decisions
-  check **conditions** (custom fields, tags, the contact, the conversation, the
-  reply, bookings — all / any of them) or **let the AI decide** from the
-  conversation history: a yes/no question, or one of 2–6 paths, with a
-  confidence threshold and a "when unsure" choice — every verdict and its
-  reason is on the run.
-- **Outbound pacing queue** — jittered per-account gaps, daily caps, quiet hours,
-  atomic claims; calls are queued too.
-- **AI voice calls** over SIP or WhatsApp (LiveKit), with a live transcript and
-  guide / take-over / escalate / end. **(Commercial module — see
-  [Editions](#editions).)**
-- **Tags** with attributes and exclusive groups for contacts, entities and
-  conversations; **custom fields**; both usable as template variables.
-- **Automations**, bulk **bindings**, API keys, an **MCP server** (`/mcp`, every
-  dashboard feature as a tool — [docs/mcp.md](docs/mcp.md)) for AI apps, and an
-  in-app assistant ("Ask ChatBranch") that acts as you.
-- **Entities** (a branch/outlet tree), teams with round-robin assignment and
-  role-based access with a capability matrix. **(Commercial module — see
-  [Editions](#editions).)** The free edition runs as one business.
-- **Integrations** — Google Calendar / Drive / Gmail / Sheets (OAuth, per user or
-  shared), Shopify and Stripe (HMAC-verified webhooks).
-- **Dashboard** home page, reports with CSV export, and an activity log of who
-  did what from where (dashboard, API, MCP, assistant, flow).
-- **LLM usage, credits & billing** — per-company AI bill with month-locked
-  terms, monthly AI quotas that pause the AI at the cap, credit balances and
-  Stripe top-ups. **(Commercial module — see [Editions](#editions).)**
-- **Paper & Ink** design system — three themes × light/dark, per-user accent,
-  text size and corners; installable PWA with a phone tab bar.
-- **Connect an AI app by signing in** — paste your `/api/mcp` URL into Claude (or
-  any MCP client) and press Allow. OAuth 2.1 with PKCE and dynamic client
-  registration, so there is no key to copy; the connection acts as you, can be
-  made read-only, and is revoked from Settings → My connections.
-- **Media library** (`/media`) — drop an invoice, photo or scan in once and send it
-  afterwards by its id, from the dashboard, the phone app or the AI. Kept 30 days.
-- **Send a file by link** (`POST /api/messaging/send-file`) — `media_url` works on
-  every channel now (the server downloads it, Google Drive links included), a file
-  ChatBranch already stores can be resent to another channel by message id, and one
-  call can deliver to up to 20 conversations. No more spelling a photo out in
-  base64.
-- **Send a sticker** (`POST /api/messaging/send-sticker`) — any picture, GIF or
-  short clip becomes a real WhatsApp sticker: the server crops it onto a
-  transparent 512×512 canvas, compresses it to fit WhatsApp's limit and stamps
-  the pack name, then sends it as a sticker (no bubble, no caption). Receiving
-  stickers always worked; sending them is new. QR-paired numbers only — an
-  official number is refused with the reason. The composer has a sticker button;
-  pictures can come straight from the media library.
-- **Transactional send** (`POST /api/messaging/notify`) — one call for a message
-  another app originated (a login code, an order update): it finds or opens the
-  conversation, picks the number, falls back to a template when WhatsApp's
-  24-hour window is shut, and is idempotent on your own key. Opt-out always
-  wins; `purpose: "otp"` skips the cold-text guard.
-- **Notifications on a device, with ChatBranch closed** — Web Push for browsers
-  and the installed PWA (no account anywhere: the server makes its own VAPID
-  key pair), Firebase for the phone app. Settings → My notifications.
-- **A phone app for the App Store and Google Play** (`mobile/`) — a Capacitor
-  shell around the dashboard with real push, native navigation and splash; a
-  dashboard deploy updates every phone with no store release.
+You need the **.NET 8 SDK** and **Node 20+**. Nothing else, not even an API key.
 
-Every channel has a live transport, tested against fakes of the providers'
-documented APIs but not yet against the live services — read
-[Honest limitations](#honest-limitations) before you plan a launch.
+```bash
+git clone https://github.com/Phyto-Link-Venture/chatbranch.git
+cd chatbranch
+npm install                   # root dev tooling
+npm run setup                 # dashboard, WhatsApp gateway and voice agent packages
+SEED_DEMO=1 npm run dev:all   # starts everything (PowerShell: $env:SEED_DEMO=1; npm run dev:all)
+```
 
-## Screenshots
+Open **http://localhost:3000** and sign in as `admin` / `admin123` (or `superadmin` /
+`super123`, `agent` / `agent123`). These demo logins are for trying it out only:
+see [Quick start](#quick-start) below before you put it on a server.
 
-The design system and key screens are on the design canvas:
-**https://claude.ai/artifact/7dcX3rLGAH3zXZeKu61Pdb**
+To get real AI replies, sign in as `superadmin`, open **Settings → AI keys & models**
+and paste an OpenRouter, OpenAI, Anthropic, Gemini or other supported key.
+
+## Tech stack
+
+| Part | Built with |
+|---|---|
+| API and everything server-side | C# / ASP.NET Core 8, EF Core, SQLite (default) or PostgreSQL |
+| Dashboard | Next.js (App Router), React, TypeScript, Tailwind CSS |
+| Phone app | Capacitor, wrapping the dashboard, with Firebase push |
+| AI | Any OpenAI-compatible provider: OpenRouter, OpenAI, Anthropic, Gemini, Qwen, DeepSeek, Mistral, Groq, xAI and more, or a local model |
+| AI phone calls (commercial module) | LiveKit Agents (Node/TypeScript) |
+| QR-linked WhatsApp numbers | Baileys (Node), optional and for development only |
+| Tests | xUnit (1,100+ API tests on SQLite and PostgreSQL), plus self-tests for the Node services |
+| Shipping | Docker Compose, GitHub Actions, signed images on GHCR |
 
 ---
 
@@ -199,6 +168,8 @@ stays free of the API so it can be deployed, restarted and scaled on its own. If
 you move to multi-host, that file layer is the seam to replace.
 
 ---
+
+# For developers
 
 ## Prerequisites
 
@@ -401,7 +372,7 @@ ChatBranch/
 │   │                            flows + queue, channels (+ Channels/More),
 │   │                            integrations, notifications, tags, sidecar clients
 │   ├── src/ChatBranch.Domain/   entities
-│   └── tests/ChatBranch.Tests/  1149 xUnit tests (API-level + unit)
+│   └── tests/ChatBranch.Tests/  1,100+ xUnit tests (API-level + unit)
 ├── backend/
 │   ├── baileys_service/         Node gateway for QR-paired WhatsApp numbers (:3020)
 │   ├── voice_agent/             LiveKit worker (Node/TypeScript) — its own process
@@ -423,7 +394,7 @@ ChatBranch/
 
 ```bash
 cd backend-csharp && dotnet build src/ChatBranch.Api -c Release
-cd backend-csharp && dotnet test tests/ChatBranch.Tests    # 1149 tests
+cd backend-csharp && dotnet test tests/ChatBranch.Tests    # 1,100+ tests
 cd frontend && npx tsc --noEmit && npx eslint src && npx next build
 cd backend/voice_agent && npx tsc --noEmit && npm run selftest
 node backend/baileys_service/calls.js --selftest
