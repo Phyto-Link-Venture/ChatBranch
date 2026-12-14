@@ -1,8 +1,8 @@
 import type { MetadataRoute } from 'next'
 
 /** Web app manifest (served at /manifest.webmanifest, linked automatically).
- *  Colours are Paper & Ink's paper; icons are rendered from the Logo mark
- *  (components/shell/Logo.tsx → public/icons/). */
+ *  Colours are Paper & Ink's paper; the icons are the brand picture (the tree
+ *  with chat bubbles, original in docs/brand/app-icon-source.png → public/icons/). */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',

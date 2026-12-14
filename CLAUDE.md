@@ -24,7 +24,7 @@ ChatBranch — an industry-agnostic multi-channel conversation platform
    in `components/shell/NativeBridge.tsx` off Capacitor's plugin registry, never
    an import, so the web bundle stays free of it). `mobile/android` and
    `mobile/ios` are generated and gitignored; `npm run icons` renders both
-   stores' artwork from the dashboard's own mark. Build + submission steps,
+   stores' artwork from the dashboard's own icons (the brand picture). Build + submission steps,
    including the Firebase set-up and Apple's 4.2 risk, are in `mobile/README.md`.
 4. **Baileys gateway** (`backend/baileys_service/`, port 3020) — Node sidecar
    for `provider="baileys"` WhatsApp accounts (unofficial WhatsApp Web:
@@ -2032,7 +2032,8 @@ When you fix one of these, update this table, `README.md` and
   (`/help`, `/offline`) and `/login` render bare. **PWA:** `app/manifest.ts`,
   hand-written `public/sw.js` (never caches `/api/*` or the stream; offline
   navigations land on `/offline?from=`), icons in `public/icons/` rendered from
-  `Logo.tsx`'s `brandMarkSvg`. **Install:** iPhone/iPad browsers never fire
+  the brand picture `docs/brand/app-icon-source.png` (the tree with chat bubbles; the
+  in-app line mark in `Logo.tsx` is separate). **Install:** iPhone/iPad browsers never fire
   `beforeinstallprompt`, so `InstallHint.tsx` (in the Shell, signed-in only,
   never in the installed app) shows the Share → "Add to Home Screen" steps there
   and an Install button where the browser can prompt (`pwa.ts` `isIos`,
