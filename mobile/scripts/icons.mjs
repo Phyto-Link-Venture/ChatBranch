@@ -1,7 +1,7 @@
 /**
  * The app icon and splash screen, from the ONE place the brand mark already
- * lives: the dashboard's PWA icons (`frontend/public/icons/`, rendered from
- * `components/shell/Logo.tsx`). Keeping a second copy of the artwork in this
+ * lives: the dashboard's PWA icons (`frontend/public/icons/`, rendered from the
+ * brand picture in `docs/brand/app-icon-source.png`). Keeping a second copy of the artwork in this
  * folder is how an app icon silently drifts from the product's, so nothing here
  * is committed — `npm run icons` regenerates all of it.
  *
@@ -32,7 +32,7 @@ copyFileSync(source, join(assets, 'icon.png'))
 copyFileSync(source, join(assets, 'splash.png'))
 const maskable = join(icons, 'maskable-512.png')
 if (existsSync(maskable)) copyFileSync(maskable, join(assets, 'icon-foreground.png'))
-console.log("Staged the icon + splash from the dashboard's own mark.")
+console.log("Staged the icon + splash from the dashboard's own icons.")
 
 const platforms = []
 if (existsSync(join(root, 'android'))) platforms.push('--android')

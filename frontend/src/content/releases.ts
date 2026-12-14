@@ -39,6 +39,21 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.7.0',
+    date: '2026-12-14',
+    title: { en: 'A new app icon', ms: 'Ikon aplikasi baharu', zh: '全新的应用图标' },
+    changes: [
+      {
+        kind: 'improved',
+        text: {
+          en: 'ChatBranch has a new icon: the tree with chat bubbles for leaves. It shows in the browser tab and on your phone\'s Home Screen. On an iPhone, remove ChatBranch from the Home Screen and add it again to see it.',
+          ms: 'ChatBranch mempunyai ikon baharu: pokok dengan gelembung sembang sebagai daunnya. Ia dipaparkan pada tab pelayar dan Skrin Utama telefon anda. Pada iPhone, buang ChatBranch dari Skrin Utama dan tambahkannya semula untuk melihatnya.',
+          zh: 'ChatBranch 换上了新图标：一棵以聊天气泡为叶子的树。它会显示在浏览器标签页和手机主屏幕上。在 iPhone 上，请先从主屏幕移除 ChatBranch，再重新添加，即可看到新图标。',
+        },
+      },
+    ],
+  },
+  {
     version: '1.6.0',
     date: '2026-12-11',
     title: { en: 'Sign up on your own', ms: 'Daftar sendiri', zh: '自助注册' },

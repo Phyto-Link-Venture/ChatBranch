@@ -18,7 +18,7 @@
  *
  * Bump VERSION to roll every cache: old caches are deleted on activate.
  */
-const VERSION = 'cb-v1'
+const VERSION = 'cb-v2'
 const PRECACHE = `${VERSION}-precache`
 const RUNTIME = `${VERSION}-runtime`
 const OFFLINE_URL = '/offline'
@@ -31,7 +31,7 @@ const PRECACHE_URLS = [
   '/icons/maskable-512.png',
   '/icons/apple-touch-icon.png',
   '/icons/favicon-32.png',
-  '/icons/favicon.svg',
+  '/favicon.ico',
 ]
 
 async function precache() {

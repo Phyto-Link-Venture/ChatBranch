@@ -2,8 +2,9 @@
  * The ChatBranch mark: a vertical stem with one branch curving off it to a
  * tangerine dot — a conversation that branches. Drawn on a 26-unit grid.
  *
- * The same geometry is the source of the PWA icons in public/icons/ (rendered
- * to PNG from `brandMarkSvg`), so a change here means re-rendering those.
+ * The app icons in public/icons/ are NOT drawn from this mark: they are the
+ * brand picture (docs/brand/app-icon-source.png, the tree with chat bubbles).
+ * `brandMarkSvg` stays for anything that needs the line mark as an SVG.
  * Server-safe (no hooks), so the login page and the shell can both use it.
  */
 
