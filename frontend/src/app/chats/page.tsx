@@ -292,6 +292,8 @@ function ChatsPage() {
   const [combinedOn, setCombinedOn] = useState(false)
   // "Voice" chip: filters the merged timeline down to call history only
   const [voiceOnly, setVoiceOnly] = useState(false)
+  // private notes stay hidden in the conversation until the person switches them on
+  const [showNotes, setShowNotes] = useState(false)
   const [combined, setCombined] = useState<CombinedConversation | null>(null)
   const [summaryState, setSummaryState] = useState<SummaryState | null>(null)
   // Which thread's summary is generating, keyed by API path — NOT a bare
@@ -1625,7 +1627,9 @@ function ChatsPage() {
   }, [active?.messages, older])
   const threadHasMore = older ? older.hasMore : !!active?.has_more
   const showLoadOlder = !voiceOnly && !combinedOn && threadHasMore
-  const baseMessages: TimelineItem[] = voiceOnly ? [] : combinedOn && combined ? combined.messages : threadMessages
+  const timelineMessages: TimelineItem[] = voiceOnly ? [] : combinedOn && combined ? combined.messages : threadMessages
+  const noteCount = timelineMessages.filter((m) => m.private).length
+  const baseMessages: TimelineItem[] = showNotes ? timelineMessages : timelineMessages.filter((m) => !m.private)
   const oldestLoadedTs = baseMessages[0]?.ts
   // everything is on screen: the merged view's page is 200, a thread says has_more
   const fullyLoaded = combinedOn && combined ? baseMessages.length < 200 : !threadHasMore
@@ -2361,6 +2365,19 @@ function ChatsPage() {
                 {displayMessages.length === 0 && (
                   <div className="py-10 text-center text-[13px] text-text-muted">
                     {t(active.channel === 'email' ? 'chats.page.noMessagesEmail' : 'chats.page.noMessages')}
+                  </div>
+                )}
+                {noteCount > 0 && (
+                  <div className="mb-2 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setShowNotes((v) => !v)}
+                      aria-pressed={showNotes}
+                      className={`cb-switch ${showNotes ? 'is-on' : ''}`}
+                    >
+                      <StickyNote size={11} aria-hidden />{' '}
+                      {t(showNotes ? 'chats.page.hideNotes' : 'chats.page.showNotes', { count: noteCount })}
+                    </button>
                   </div>
                 )}
                 {showLoadOlder && (

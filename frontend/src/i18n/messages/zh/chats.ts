@@ -494,6 +494,8 @@ export const chats: Dict<typeof source> = {
     voiceCallAt: '语音通话 · {time}',
     systemNote: '{text} · {time}',
     privateNote: '内部备注——不会发送',
+    showNotes: '显示内部备注（{count}）',
+    hideNotes: '隐藏内部备注（{count}）',
     fromPhone: '从手机发送',
     fromMailApp: '从邮件应用发送',
     recalled: {
