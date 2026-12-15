@@ -994,10 +994,21 @@ public static class WhatsAppThreadsEndpoints
 
         IQueryable<Message> q = db.Messages.AsNoTracking().Where(m => m.ThreadId == thread.Id);
         if (before is int b) q = q.Where(m => m.Id < b);
-        // take limit+1 to learn whether an older page exists, then chronological
-        var newest = await q.OrderByDescending(m => m.Id).Take(limit + 1).ToListAsync();
-        var hasMore = newest.Count > limit;
-        var page = newest.Take(limit).ToList();
+        // Only real messages count toward the page; private notes in the same span ride
+        // along (MessagingEndpoints.MessagesOf does the same). Take limit+1 to learn
+        // whether an older page exists, then chronological.
+        var realIds = await q.Where(m => !m.Private).OrderByDescending(m => m.Id)
+            .Select(m => m.Id).Take(limit + 1).ToListAsync();
+        var hasMore = realIds.Count > limit;
+        var span = q;
+        if (hasMore)
+        {
+            var edge = realIds[limit - 1];
+            span = q.Where(m => m.Id >= edge);
+        }
+        var cap = limit + MessagingEndpoints.NotesPerPageMax;
+        var page = await span.OrderByDescending(m => m.Id).Take(cap + 1).ToListAsync();
+        if (page.Count > cap) { hasMore = true; page = page.Take(cap).ToList(); }
         page.Reverse();
 
         var accountIds = page.Where(m => m.AccountId != null).Select(m => m.AccountId!.Value)

@@ -39,6 +39,21 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.9.2',
+    date: '2026-12-15',
+    title: { en: 'Notes don’t crowd out messages', ms: 'Nota tidak menolak mesej', zh: '备注不再挤占消息' },
+    changes: [
+      {
+        kind: 'fixed',
+        text: {
+          en: 'A chat with many private notes now shows a full page of customer messages. Notes no longer use up the page, so you need “Load earlier messages” less often.',
+          ms: 'Sembang yang mempunyai banyak nota peribadi kini menunjukkan satu halaman penuh mesej pelanggan. Nota tidak lagi menggunakan ruang halaman, jadi anda kurang perlu klik “Muatkan mesej terdahulu”.',
+          zh: '含有大量内部备注的聊天现在会显示整页客户消息。备注不再占用页面名额，因此无需频繁点击“加载更早的消息”。',
+        },
+      },
+    ],
+  },
+  {
     version: '1.9.1',
     date: '2026-12-15',
     title: { en: 'Private notes tucked away', ms: 'Nota peribadi disembunyikan', zh: '内部备注默认隐藏' },
