@@ -490,8 +490,9 @@ public sealed class ZernioAccounts
 
     /// <summary>
     /// Reconcile every Zernio messaging account into the mirror (profiles first, so each
-    /// account lands on its entity). Accounts in profiles ChatBranch does not own, and accounts
-    /// of non-messaging platforms, are left alone; a mirrored account Zernio no longer lists
+    /// account lands on its entity). New accounts in profiles ChatBranch does not own, and accounts
+    /// of non-messaging platforms, are left alone; an account already mirrored that was moved to
+    /// such a profile keeps its inbox and outlet; a mirrored account Zernio no longer lists at all
     /// is marked removed (its conversations stay).
     /// </summary>
     public async Task<(int Added, int Updated, int Removed, string Error)> SyncAsync(bool refreshPages = false,
@@ -501,9 +502,11 @@ public sealed class ZernioAccounts
         var profiles = await _zernio.ListProfilesAsync(null, ct);
         if (!profiles.Ok) return (0, 0, 0, profiles.Error);
         var owner = new Dictionary<string, int?>();
+        var listed = new HashSet<string>();
         foreach (var p in ZernioJson.Arr(profiles.Json, "profiles"))
         {
             var pid = ZernioJson.Str(p, "_id");
+            listed.Add(pid);
             var (known, eid) = EntityOfProfile(pid, ZernioJson.Str(p, "externalId"), ZernioJson.Bool(p, "isDefault"));
             if (known) owner[pid] = eid;
         }
@@ -517,8 +520,23 @@ public sealed class ZernioAccounts
             // social networks, ads, blogs and CRM connections are no messaging inbox
             if (ZernioNative.ChannelFor(ZernioJson.Str(a, "platform")) == null) continue;
             var pid = ZernioJson.Id(ZernioJson.At(a, "profileId"));
-            if (!owner.TryGetValue(pid, out var eid)) continue;
             var id = ZernioJson.Str(a, "_id");
+            if (!owner.TryGetValue(pid, out var eid))
+            {
+                // A profile ChatBranch did not make (one made in Zernio's own dashboard). A NEW
+                // account there is left alone, but one already mirrored was only MOVED there —
+                // Zernio still lists it and the API key still reaches it — so its inbox keeps
+                // working on the outlet it had, rather than being called removed.
+                if (Find(id) is not { } moved) continue;
+                seen.Add(id);
+                if (UpsertRow(a, moved, moved.Channel, moved.EntityId, pid) is { } kept)
+                {
+                    updated++;
+                    if (kept.Channel == ChatBranch.Domain.Channels.Facebook)
+                        try { await SyncPagesAsync(kept, refreshPages, ct); } catch { /* next time */ }
+                }
+                continue;
+            }
             seen.Add(id);
             var isNew = Find(id) == null;
             var row = Upsert(a, eid, pid);
@@ -533,9 +551,10 @@ public sealed class ZernioAccounts
         foreach (var row in mirrored.Where(r => !seen.Contains(r.ExternalId)
                                                 && ZernioKeys.Cfg(r, ZernioKeys.StatusKey) != "removed"))
         {
-            // only accounts of profiles we own can be judged missing
+            // only accounts of profiles we can see can be judged missing: ours, or one an account
+            // of ours was moved to (Zernio lists every account of the key, whatever its profile)
             var pid = ZernioKeys.Cfg(row, ZernioKeys.ProfileIdKey);
-            if (pid.Length > 0 && !owner.ContainsKey(pid)) continue;
+            if (pid.Length > 0 && !owner.ContainsKey(pid) && !listed.Contains(pid)) continue;
             MarkDisconnected(row.ExternalId, "the managed connection no longer lists this account", removed: true);
             removed++;
         }

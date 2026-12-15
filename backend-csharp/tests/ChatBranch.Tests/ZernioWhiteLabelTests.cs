@@ -284,4 +284,64 @@ public class ZernioWhiteLabelTests : IClassFixture<ZernioFactory>
         Assert.Null(ZernioNative.ChannelFor("linkedin"));
         Assert.Null(ZernioNative.ChannelFor("youtube"));
     }
+
+    [Fact]
+    public async Task An_account_moved_to_a_profile_made_outside_ChatBranch_keeps_its_inbox()
+    {
+        var (entityId, slug) = NewEntity();
+        var own = "prof-own-" + U();
+        var outside = "prof-outside-" + U();
+        _f.Zernio.Profiles.Add(new { _id = own, name = "Ours", isDefault = false, externalId = $"cb-entity-{entityId}" });
+        _f.Zernio.Profiles.Add(new { _id = outside, name = "Made in Zernio", isDefault = false, externalId = (string?)null });
+        var zid = "zacc-ig-" + U();
+        var live = "zacc-fb-" + U();
+        _f.Zernio.Accounts.Add(new
+        {
+            _id = zid, platform = "instagram", username = "old_handle", isActive = true, profileId = new { _id = own, name = "Ours" },
+        });
+        _f.Zernio.Accounts.Add(new
+        {
+            _id = live, platform = "telegram", username = "live_bot", isActive = true, profileId = new { _id = own, name = "Ours" },
+        });
+        var c = await Super();
+        Assert.Equal(HttpStatusCode.OK, (await c.GetAsync($"/api/social/accounts?entity={slug}&refresh=1")).StatusCode);
+        Assert.Equal(Health.Healthy, InDb(db => db.ChannelAccounts.AsNoTracking().Single(a => a.ExternalId == zid).HealthStatus));
+
+        // moved (and renamed) in Zernio's own dashboard: still listed, so still an inbox, on the same outlet
+        _f.Zernio.Accounts.RemoveAll(a => JsonSerializer.SerializeToElement(a).GetProperty("_id").GetString() == zid);
+        _f.Zernio.Accounts.Add(new
+        {
+            _id = zid, platform = "instagram", username = "new_handle", isActive = true, profileId = new { _id = outside, name = "Made in Zernio" },
+        });
+        Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/api/social/accounts?refresh=1")).StatusCode);
+        var moved = InDb(db => db.ChannelAccounts.AsNoTracking().Single(a => a.ExternalId == zid));
+        Assert.Equal(Health.Healthy, moved.HealthStatus);
+        Assert.Equal(entityId, moved.EntityId);
+        Assert.Equal("@new_handle (Instagram)", moved.Name);
+        Assert.Equal("connected", ZernioKeys.Cfg(moved, ZernioKeys.StatusKey));
+        // a NEW account in that profile is still not ChatBranch's to adopt
+        var stranger = "zacc-new-" + U();
+        _f.Zernio.Accounts.Add(new
+        {
+            _id = stranger, platform = "telegram", username = "other_bot", isActive = true, profileId = new { _id = outside, name = "Made in Zernio" },
+        });
+        await c.GetAsync("/api/social/accounts?refresh=1");
+        Assert.False(InDb(db => db.ChannelAccounts.Any(a => a.ExternalId == stranger)));
+
+        // gone from Zernio altogether: marked removed, and then the inbox can be deleted like any other
+        _f.Zernio.Accounts.RemoveAll(a => JsonSerializer.SerializeToElement(a).GetProperty("_id").GetString() == zid);
+        await c.GetAsync("/api/social/accounts?refresh=1");
+        var removed = InDb(db => db.ChannelAccounts.AsNoTracking().Single(a => a.ExternalId == zid));
+        Assert.Equal(Health.Disconnected, removed.HealthStatus);
+        Assert.Equal("removed", ZernioKeys.Cfg(removed, ZernioKeys.StatusKey));
+        Assert.Equal(HttpStatusCode.OK, (await c.DeleteAsync($"/api/messaging/accounts/{removed.Id}")).StatusCode);
+        Assert.False(InDb(db => db.ChannelAccounts.Any(a => a.ExternalId == zid)));
+        Assert.Empty(_f.Zernio.Of("DeleteAccount"));
+
+        // a live managed inbox still goes through its own route (which tells the connection service)
+        var liveRow = InDb(db => db.ChannelAccounts.AsNoTracking().Single(a => a.ExternalId == live));
+        Assert.Equal(HttpStatusCode.Conflict, (await c.DeleteAsync($"/api/messaging/accounts/{liveRow.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await c.DeleteAsync($"/api/social/accounts/{liveRow.Id}")).StatusCode);
+        Assert.Single(_f.Zernio.Of("DeleteAccount"));
+    }
 }

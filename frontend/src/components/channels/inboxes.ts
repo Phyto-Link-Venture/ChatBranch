@@ -802,5 +802,11 @@ export async function deleteInbox(inbox: Inbox): Promise<void> {
     })
     return
   }
+  if (inbox.viaZernio && inbox.msg) {
+    // a managed connection is disconnected through its own route (the plain one answers 409);
+    // one its connection service already dropped is simply removed there too
+    await api(`social/accounts/${inbox.id}`, { method: 'DELETE' })
+    return
+  }
   await api(`messaging/accounts/${inbox.id}`, { method: 'DELETE' })
 }

@@ -39,6 +39,29 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.8.2',
+    date: '2026-12-15',
+    title: { en: 'Connected accounts stay connected', ms: 'Akaun yang disambung kekal bersambung', zh: '已连接的账号保持连接' },
+    changes: [
+      {
+        kind: 'fixed',
+        text: {
+          en: 'An Instagram, Messenger or other connected account that you move to another group in the connection service now keeps its inbox instead of showing as disconnected.',
+          ms: 'Akaun Instagram, Messenger atau akaun lain yang disambung dan anda pindahkan ke kumpulan lain dalam perkhidmatan sambungan kini mengekalkan peti masuknya dan tidak lagi dipaparkan sebagai terputus.',
+          zh: '在连接服务中被移到另一个分组的 Instagram、Messenger 或其他已连接账号，现在会保留其收件箱，而不会显示为已断开。',
+        },
+      },
+      {
+        kind: 'fixed',
+        text: {
+          en: 'You can now delete an inbox whose connected account was already removed. Before, the delete was refused.',
+          ms: 'Anda kini boleh memadam peti masuk yang akaun sambungannya telah dibuang. Sebelum ini, pemadaman itu ditolak.',
+          zh: '现在可以删除其连接账号已被移除的收件箱。以前，这种删除会被拒绝。',
+        },
+      },
+    ],
+  },
+  {
     version: '1.8.1',
     date: '2026-12-15',
     title: { en: 'White-label connect fix', ms: 'Pembetulan sambungan berlabel putih', zh: '白标连接修复' },
