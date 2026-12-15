@@ -1926,6 +1926,44 @@ When you fix one of these, update this table, `README.md` and
   split). Tests: `AiBillingTests`, `AiBillPdfTests`.
   `/api/analytics/reports`, `/api/analytics/flows`, `/api/live` (waiting
   conversations + active calls + `needs_human_count`).
+- **Plan limits** (`Data/Ai/PlanLimits.cs` = the ONE place the rules live,
+  `Api/Endpoints/PlanLimitGuard.cs` = the ONE refusal, `PlanLimitEndpoints.cs`;
+  tests `PlanLimitTests`). A company is billed either BY USAGE (no limits) or BY
+  PLAN: a price book (`crm_aipricebook.limits`, JSON, "" = none) may carry
+  `channels` (all channels), `per_channel {whatsapp: 1…}` + `other_channels`,
+  `staff` (active non-customer, non-superadmin logins bound inside), `branches`,
+  `ai_replies` (a month, counted from DELIVERED `AiDraft`s — auto_sent / sent /
+  approved / edited — never from `LlmUsage`, which is per model call), and the
+  features `bookings` · `journeys` · `voice_calls` · `api` (true = included;
+  absent = included). The limits are snapshotted into the month-versioned
+  `ai_billing` terms with the plan (`PricePlan.Limits`, omitted when null so old
+  snapshots stay byte-identical). **Every plan assigned along an entity's chain
+  applies, each counted over its OWN subtree**; the org default plan only when
+  nothing in the chain is assigned; a per-company override (Setting
+  `plan_limit_overrides`, `PUT /api/billing/plan-limits/{entity}` — `{limits:{}}` =
+  no limits, the grandfather switch; `{clear:true}` = follow the plan again)
+  replaces the plan's limits at that entity. Limits refuse only something NEW
+  (connecting a channel, adding / reactivating / binding a login, a branch, a
+  journey going live or a manual start, a call, an API key, an OAuth approval);
+  what exists keeps working, and any error fails OPEN. A refusal = HTTP 402
+  `{detail, code: "plan_limit", limit: {kind, channel, feature, max, used, plan,
+  plan_label, source, entity_id, entity}}` + audit `plan.limit`; the dashboard's
+  `expireSessionOn401` announces it (`lib/planLimitEvent.ts`) and
+  `components/plan/PlanLimitDialog.tsx` shows it once, with Billing for
+  `billing.manage`. Where checked: channel writes (WhatsApp / messaging / widget /
+  WAHA / Zernio connects + every account re-bind, `PlanLimitGuard.Channel`),
+  users + bindings + entities (`Staff`, `Branch`), `FlowsEndpoints` (journeys),
+  calls (dial, WhatsApp call start, `QueueCallPlacer` — queued calls fail with a
+  note), `SkillService.InScope` (calendar app skills drop out without bookings),
+  API keys + `UsePlanApiGate` (key / OAuth-token requests 402 once `api` is off)
+  + the OAuth approval. AI replies: `AiQuota.Snapshot.ReplyBlocking` → the AI is
+  off with rule `quota` ("Off: AI reply limit reached…"), the usual `quota`
+  handover, warnings at 80 / 100 % (`ai_quota_warned` key `replies:<id>`). UI:
+  `PlanLimitsFields.tsx` in the price-book editor (presets Starter / Growth / Pro
+  = `lib/planLimits.ts PLAN_PRESETS`), `PlanLimitOverrides.tsx` on Settings → AI
+  billing, `PlanUsageCard.tsx` on Billing, Channels and Users. MCP
+  `billing_get_plan_limits`, `billing_get_plan_usage`,
+  `billing_set_plan_limit_override`; `billing_save_price_book` takes `limits`.
 - **Integrations** (`/integrations`, `/api/integrations/*`,
   `ChatBranch.Data/Integrations/`). `Integration` is `ChannelAccount`'s twin:
   creds in a JSON column that **never leaves the server unmasked**, `Config` for

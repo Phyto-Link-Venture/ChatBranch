@@ -39,6 +39,37 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.9.0',
+    date: '2026-12-15',
+    title: { en: 'Plans with limits', ms: 'Pelan dengan had', zh: '带限额的套餐' },
+    changes: [
+      {
+        kind: 'new',
+        text: {
+          en: 'A price plan can now carry limits: how many channels, staff logins and branches a company may have, how many AI replies a month it gets, and whether bookings, journeys, AI voice calls and API / MCP access are included. A company billed by usage has no limits, as before.',
+          ms: 'Pelan harga kini boleh membawa had: berapa banyak saluran, log masuk kakitangan dan cawangan yang boleh dimiliki sesebuah syarikat, berapa banyak balasan AI sebulan yang diperoleh, dan sama ada tempahan, perjalanan, panggilan suara AI serta akses API / MCP disertakan. Syarikat yang dibilkan mengikut penggunaan tidak mempunyai had, seperti sebelum ini.',
+          zh: '价格套餐现在可以带有限额：公司可拥有多少个渠道、员工登录和分支，每月可获得多少条 AI 回复，以及是否包含预约、客户旅程、AI 语音通话和 API / MCP 访问。按用量计费的公司与以前一样没有限额。',
+        },
+      },
+      {
+        kind: 'new',
+        text: {
+          en: 'When a company reaches a limit, ChatBranch says so plainly and points to Billing, instead of failing. Things already set up keep working: limits only stop something new from being added.',
+          ms: 'Apabila sesebuah syarikat mencapai had, ChatBranch memberitahunya dengan jelas dan menunjukkan halaman Bil, bukannya gagal. Apa yang sudah disediakan terus berfungsi: had hanya menghalang sesuatu yang baharu daripada ditambah.',
+          zh: '当公司达到限额时，ChatBranch 会清楚地说明并指向账单页面，而不是直接失败。已设置好的内容继续正常工作：限额只会阻止新增内容。',
+        },
+      },
+      {
+        kind: 'new',
+        text: {
+          en: 'Billing managers can give one company its own limits, or no limits at all, under Settings → AI billing. Channels, Users and the Billing page show how much of the plan is used.',
+          ms: 'Pengurus bil boleh memberi sesebuah syarikat had tersendiri, atau tiada had langsung, di Tetapan → Bil AI. Halaman Saluran, Pengguna dan Bil menunjukkan berapa banyak pelan telah digunakan.',
+          zh: '账单管理员可以在 设置 → AI 计费 中为某家公司设定专属限额，或完全不设限额。渠道、用户和账单页面会显示套餐的使用情况。',
+        },
+      },
+    ],
+  },
+  {
     version: '1.8.2',
     date: '2026-12-15',
     title: { en: 'Connected accounts stay connected', ms: 'Akaun yang disambung kekal bersambung', zh: '已连接的账号保持连接' },

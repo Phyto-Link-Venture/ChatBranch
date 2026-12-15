@@ -26,12 +26,18 @@ public sealed class PricePlan
     /// (billing currency; 0 = none). An explicit <c>ai_quotas</c> cap still wins.</summary>
     [JsonPropertyName("user_allowance")] public double UserAllowance { get; set; }
     [JsonPropertyName("active")] public bool Active { get; set; } = true;
+    /// <summary>What the plan lets a company use (<see cref="PlanLimits"/>); null = no limits
+    /// (a usage-priced plan). Left out of the JSON when null, so a plan without limits
+    /// snapshots byte-for-byte as it did before limits existed.</summary>
+    [JsonPropertyName("limits")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PlanLimits? Limits { get; set; }
 
     public PricePlan Copy() => new()
     {
         Slug = Slug, Label = Label, Mode = Mode, MarkupPct = MarkupPct, FlatAmount = FlatAmount,
         UnitPer1kTokens = UnitPer1kTokens, UnitPerReply = UnitPerReply, MonthlyFee = MonthlyFee,
-        UserAllowance = UserAllowance, Active = Active,
+        UserAllowance = UserAllowance, Active = Active, Limits = Limits?.Normalized(),
     };
 
     public static PricePlan From(AiPriceBook row) => new()
@@ -39,6 +45,7 @@ public sealed class PricePlan
         Slug = row.Slug, Label = row.Label, Mode = row.Mode, MarkupPct = row.MarkupPct,
         FlatAmount = row.FlatAmount, UnitPer1kTokens = row.UnitPer1kTokens, UnitPerReply = row.UnitPerReply,
         MonthlyFee = row.MonthlyFee, UserAllowance = row.UserAllowance, Active = row.IsActive,
+        Limits = PlanLimits.Parse(row.Limits),
     };
 }
 
@@ -323,7 +330,7 @@ public static class AiPriceBooks
     }
 
     /// <summary>One line describing a plan's price, for an audit row or a tool answer.</summary>
-    public static string Describe(AiPriceBook p) => p.Mode switch
+    public static string Describe(AiPriceBook p, bool includeLimits = true) => p.Mode switch
     {
         AiPriceModes.Flat => $"flat {Fmt(p.FlatAmount)}/month",
         AiPriceModes.Unit => "unit "
@@ -334,7 +341,8 @@ public static class AiPriceBooks
             }.Where(x => x != null)),
         _ => $"markup {Fmt(p.MarkupPct)}%",
     } + (p.MonthlyFee > 0 ? $" + fee {Fmt(p.MonthlyFee)}" : "")
-      + (p.UserAllowance > 0 ? $", allowance {Fmt(p.UserAllowance)}/login" : "");
+      + (p.UserAllowance > 0 ? $", allowance {Fmt(p.UserAllowance)}/login" : "")
+      + (includeLimits && PlanLimits.Parse(p.Limits) is { } limits ? $"; limits: {limits.Describe()}" : "");
 
     private static string Fmt(double v) => v.ToString("0.####", CultureInfo.InvariantCulture);
 }

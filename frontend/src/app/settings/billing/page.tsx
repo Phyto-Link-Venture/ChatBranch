@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { BillingSettings } from '@/components/billing/BillingSettings'
 import { PriceBooks } from '@/components/billing/PriceBooks'
+import { PlanLimitOverrides } from '@/components/plan/PlanLimitOverrides'
 import { AiCreditGrants } from '@/components/billing/AiCreditGrants'
 import { AiCreditOffers } from '@/components/billing/AiCreditOffers'
 import { AiQuotas } from '@/components/billing/AiQuotas'
@@ -25,6 +26,7 @@ export default function BillingSettingsPage() {
       </p>
       <BillingSettings />
       <PriceBooks />
+      <PlanLimitOverrides />
       <AiCreditGrants />
       <AiCreditOffers />
       <AiQuotas variant="operator" />

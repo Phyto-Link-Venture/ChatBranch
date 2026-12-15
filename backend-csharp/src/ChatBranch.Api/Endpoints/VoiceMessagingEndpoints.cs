@@ -957,6 +957,10 @@ public static class VoiceMessagingEndpoints
             // a company admin links inboxes for their own companies only
             if (ShellScope.CompanyLevelError(db, sc, me, await InboxEndpoints.EntityId(db, body.Str("entity"))) is { } outside)
                 return outside;
+            // the plan of the company it joins (a marketplace shop is refused below anyway)
+            if (channel.Length > 0 && !MoreChannelAccounts.Commerce(channel)
+                && PlanLimitGuard.Channel(db, sc, await InboxEndpoints.EntityId(db, body.Str("entity")), channel) is { } overPlan)
+                return overPlan;
             var owner = (body.Str("owner") ?? "").Trim() is { Length: > 0 } o
                 ? o : me.Identity?.Name ?? "admin";
 
@@ -1090,6 +1094,8 @@ public static class VoiceMessagingEndpoints
                                  "(PATCH /api/social/accounts/{id}), which moves the connection to that outlet.",
                     }, statusCode: 409);
                 var rebind = account.EntityId != newEntity;
+                if (rebind && PlanLimitGuard.Channel(db, sc, newEntity, account.Channel, account.Id) is { } overPlan)
+                    return overPlan;
                 account.EntityId = newEntity;
                 await db.SaveChangesAsync();
                 await db.Entry(account).Reference(a => a.Entity).LoadAsync();

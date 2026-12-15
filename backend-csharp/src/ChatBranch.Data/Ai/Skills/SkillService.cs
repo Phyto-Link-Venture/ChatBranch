@@ -64,8 +64,14 @@ public class SkillService
             q = entityId is int ? _scoping.ScopeInherited(q, entityId) : q.Where(s => s.EntityId == null);
             var rows = q.OrderBy(s => s.Position).ThenBy(s => s.Id).ToList();
             var ch = (channel ?? "").Trim().ToLowerInvariant();
-            return rows.Where(s => s.Channels.Count == 0 || ch.Length == 0
+            rows = rows.Where(s => s.Channels.Count == 0 || ch.Length == 0
                                    || s.Channels.Any(c => c.Trim().ToLowerInvariant() == ch)).ToList();
+            // a plan that leaves bookings out: the AI is never handed a calendar to book into
+            if (rows.Any(s => s.Kind == SkillKinds.App && AppSkills.AppOf(s.Config) == AppSkills.Calendar)
+                && PlanLimitRules.FeatureRefusal(_db, _scoping, entityId, PlanFeatures.Bookings) != null)
+                rows = rows.Where(s => !(s.Kind == SkillKinds.App && AppSkills.AppOf(s.Config) == AppSkills.Calendar))
+                    .ToList();
+            return rows;
         }
         catch { return new List<AgentSkill>(); }
     }

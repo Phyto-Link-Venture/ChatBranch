@@ -291,6 +291,9 @@ public static partial class ZernioEndpoints
             if (ShellScope.ConnectError(db, me, platform, Providers.Zernio) is { } notAllowed) return notAllowed;
             var (entityId, err) = await ActScope(db, sc, me, Str(body, "entity") ?? ctx.Request.Query["entity"]);
             if (err != null) return err;
+            // the plan of the company it joins — checked BEFORE the platform's login opens
+            if (PlanLimitGuard.Channel(db, sc, entityId, ZernioNative.ChannelFor(platform) ?? platform) is { } overPlan)
+                return overPlan;
             var (profileId, perr) = await accounts.EnsureProfileAsync(entityId);
             if (profileId.Length == 0)
                 return Results.Json(new { detail = perr, code = "zernio_error" }, statusCode: 502);
@@ -432,6 +435,7 @@ public static partial class ZernioEndpoints
             if (chat.Length == 0) return Results.Json(new { detail = "chat_id is required." }, statusCode: 400);
             var (entityId, err) = await ActScope(db, sc, me, Str(body, "entity"));
             if (err != null) return err;
+            if (PlanLimitGuard.Channel(db, sc, entityId, Channels.Telegram) is { } overPlan) return overPlan;
             var (profileId, perr) = await accounts.EnsureProfileAsync(entityId);
             if (profileId.Length == 0) return Results.Json(new { detail = perr, code = "zernio_error" }, statusCode: 502);
             accounts.SetIntent(profileId, "telegram");
@@ -461,6 +465,7 @@ public static partial class ZernioEndpoints
                 return Results.Json(new { detail = "pin must be 6 digits." }, statusCode: 400);
             var (entityId, err) = await ActScope(db, sc, me, Str(body, "entity"));
             if (err != null) return err;
+            if (PlanLimitGuard.Channel(db, sc, entityId, Channels.WhatsApp) is { } overPlan) return overPlan;
             var (profileId, perr) = await accounts.EnsureProfileAsync(entityId);
             if (profileId.Length == 0) return Results.Json(new { detail = perr, code = "zernio_error" }, statusCode: 502);
             accounts.SetIntent(profileId, "whatsapp");
@@ -494,6 +499,7 @@ public static partial class ZernioEndpoints
             if (numberId.Length == 0) return Results.Json(new { detail = "phone_number_id is required." }, statusCode: 400);
             var (entityId, err) = await ActScope(db, sc, me, Str(body, "entity"));
             if (err != null) return err;
+            if (PlanLimitGuard.Channel(db, sc, entityId, Channels.Sms) is { } overPlan) return overPlan;
             var (profileId, perr) = await accounts.EnsureProfileAsync(entityId);
             if (profileId.Length == 0) return Results.Json(new { detail = perr, code = "zernio_error" }, statusCode: 502);
             var r = await zernio.EnableSmsAsync(numberId);
@@ -580,6 +586,8 @@ public static partial class ZernioEndpoints
             if (ShellScope.CompanyLevelError(db, sc, me, row.EntityId) is { } outside) return outside;
             var (target, err) = await ActScope(db, sc, me, Str(body, "entity"));
             if (err != null) return err;
+            if (target != row.EntityId && PlanLimitGuard.Channel(db, sc, target, row.Channel, row.Id) is { } overPlan)
+                return overPlan;
 
             var from = row.EntityId;
             var (error, status) = await accounts.MoveAsync(row, target);

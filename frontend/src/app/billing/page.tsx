@@ -4,6 +4,7 @@ import { Receipt } from 'lucide-react'
 import { AreaPage } from '@/components/shell/AreaPage'
 import { AiBill } from '@/components/billing/AiBill'
 import { AiQuotas } from '@/components/billing/AiQuotas'
+import { PlanUsageCard } from '@/components/plan/PlanUsageCard'
 import { AiCredit } from '@/components/billing/AiCredit'
 import { AiCreditTopup } from '@/components/billing/AiCreditTopup'
 import { useT } from '@/i18n'
@@ -14,6 +15,10 @@ export default function BillingPage() {
   return (
     <AreaPage title={t('shell.nav.aiBill')} eyebrow={t('shell.groups.review')} subtitle={t('billing.subtitle')} Icon={Receipt}>
       <div className="flex flex-col gap-4">
+        {/* the company's plan and how much of it is used — nothing for a usage-billed company */}
+        <div className="print:hidden">
+          <PlanUsageCard />
+        </div>
         <AiBill />
         {/* prepaid credit and the quotas are not part of the printed bill */}
         <div className="print:hidden">

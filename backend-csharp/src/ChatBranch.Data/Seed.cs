@@ -535,6 +535,8 @@ public static class Seed
         AddUniqueIndexIfMissing(db, "uniq_aipricebookassignment_entity", "crm_aipricebookassignment",
             "\"entity_id\"", "\"entity_id\" > 0");
         AddIndexIfMissing(db, "ix_aipricebookassignment_book", "crm_aipricebookassignment", "\"price_book_id\"");
+        // plan limits (channels, staff logins, branches, AI replies, features) — "" = none
+        AddColumnIfMissing(db, "crm_aipricebook", "limits", "TEXT NOT NULL DEFAULT ''");
         // ---- one WhatsApp CLOUD account per number -------------------------------
         // The Cloud webhook matches inbound traffic by external_id (phone_number_id),
         // so two rows holding the same number made routing a coin flip between their

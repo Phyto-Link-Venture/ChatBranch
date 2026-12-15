@@ -80,6 +80,33 @@ public static partial class ToolCatalog
                 A.Bool("active", "False keeps the plan for history but stops it being assigned."),
                 A.Bool("is_default", "Make this the organisation default plan."),
                 A.Str("note", "Why this plan exists / who agreed it."),
+                A.Obj("limits", "What the plan lets a company use (null or {} = no limits, a usage plan): "
+                    + "{channels: total, per_channel: {whatsapp: 1}, other_channels, staff, branches, ai_replies "
+                    + "(a month), bookings, journeys, voice_calls, api (true/false)}. Leave a number out for no "
+                    + "limit on it; a feature is included unless set to false."),
+            }, idempotent: true);
+        yield return T(an, "billing_get_plan_limits", "Plan limits of every company",
+            "Every company with the plan that limits it (channels, staff logins, branches, AI replies a month, "
+            + "features), how much of each it uses now, and the per-entity overrides. A company with no plan, or "
+            + "on a plan without limits, is billed by usage and has no limits.",
+            "GET", "/api/billing/plan-limits", C("billing.manage"),
+            link: (_, _) => Page("Open AI billing", "/billing"));
+        yield return T(an, "billing_get_plan_usage", "One entity's plan limits and usage",
+            "The limits of the plan that governs one entity (and any plan above it) and how much of each is in use: "
+            + "channels by kind, staff logins, branches and this month's AI replies. Without entity: your own company.",
+            "GET", "/api/plan/usage", C(ChatBranch.Api.Endpoints.PlanLimitEndpoints.UsageCaps), new[]
+            {
+                A.Str("entity", "Entity slug or id."),
+            });
+        yield return T(an, "billing_set_plan_limit_override", "Set or clear an entity's plan limit override",
+            "Custom limits for one company or branch, replacing its plan's: limits {...} (same shape as a plan's), "
+            + "limits {} = no limits there (grandfather an existing client), or clear true = follow the plan again. "
+            + "Recorded in the activity log with before and after.",
+            "PUT", "/api/billing/plan-limits/{entity}", C("billing.manage"), new[]
+            {
+                A.Str("entity", "Entity slug or id.", req: true),
+                A.Obj("limits", "The custom limits ({} = no limits)."),
+                A.Bool("clear", "True removes the override."),
             }, idempotent: true);
         yield return T(an, "billing_delete_price_book", "Delete an AI price book",
             "Delete a pricing plan that no entity is assigned to (move them with bindings_apply first, or just "

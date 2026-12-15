@@ -228,6 +228,9 @@ public static class CallsVoiceEndpoints
                 ? (links.Count > 0 ? links[0] : null)
                 : links.FirstOrDefault(boundTo.Contains) is var mineLink && mineLink != 0
                     ? mineLink : ShellScope.ScopeRoots(db, me).FirstOrDefault();
+            // a plan that leaves AI voice calls out (Starter, Growth)
+            if (PlanLimitGuard.Feature(db, sc, callEntity, ChatBranch.Data.Ai.PlanFeatures.VoiceCalls) is { } overPlan)
+                return overPlan;
             if (ChatBranch.Data.Ai.AiQuota.EntityBlock(db, sc, callEntity) is { } entityQuota)
                 return Results.Json(new { ok = false, room = (string?)null, status = "quota",
                     detail = ChatBranch.Data.Ai.AiQuota.Reason(entityQuota), quota = true }, statusCode: 429);

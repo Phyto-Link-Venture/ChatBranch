@@ -317,7 +317,7 @@ conversation route.
 | `flows_enqueue_job` | Queue an outbound message | write · open-world | `flows.manage` |
 | `flows_run_due_steps` | Run due flow steps now | write · open-world | `flows.manage` |
 
-#### analytics (24)
+#### analytics (27)
 
 | Tool | What it does | Kind | Needs |
 |---|---|---|---|
@@ -330,6 +330,9 @@ conversation route.
 | `billing_set_settings` | Set the AI billing terms | write | `billing.manage` |
 | `billing_get_price_books` | AI price books (plans) | read | `billing.manage` |
 | `billing_save_price_book` | Create or change an AI price book | write | `billing.manage` |
+| `billing_get_plan_limits` | Plan limits of every company | read | `billing.manage` |
+| `billing_get_plan_usage` | One entity's plan limits and usage | read | `billing.view` or `billing.manage` or `channels.view` or `users.manage` or `api_keys.manage` |
+| `billing_set_plan_limit_override` | Set or clear an entity's plan limit override | write | `billing.manage` |
 | `billing_delete_price_book` | Delete an AI price book | write · **destructive** | `billing.manage` |
 | `billing_get_ai_quotas` | AI usage quotas | read | `billing.view` or `billing.manage` |
 | `billing_set_ai_quotas` | Set AI usage quotas | write | `billing.quotas.manage` or `billing.manage` |

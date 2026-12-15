@@ -18,6 +18,7 @@
  * components/channels/inboxes.ts). Changing anything needs `channels.manage`.
  */
 
+import { PlanUsageCard } from '@/components/plan/PlanUsageCard'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle, Loader2, Plug, Plus, QrCode, Settings2, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -455,6 +456,8 @@ export function ChannelsSettings() {
       <div className="flex flex-col gap-9 pb-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         {/* a managed WhatsApp signup coming back (?zernio=connected | error) */}
         <WhatsAppConnectResult />
+        {/* the company's plan: "Channels: 1 of 3" (nothing for usage-billed companies) */}
+        <PlanUsageCard show={['channels']} />
         {/* a white-label (headless) Messenger connect coming back to pick its Page here */}
         <ManagedPagePicker onConnected={reload} />
         {pageMsg && (

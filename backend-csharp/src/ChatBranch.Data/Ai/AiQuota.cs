@@ -142,6 +142,56 @@ public static class AiQuota
         public Dictionary<string, double> PlanAllowance { get; init; } = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>The terms (and so the price books) this month is priced by.</summary>
         public BillingTerms Terms { get; init; } = new();
+        /// <summary>AI replies delivered this month (AI drafts that went out), by the draft's own entity.</summary>
+        public Dictionary<int, int> RepliesByEntity { get; init; } = new();
+        /// <summary>AI replies this month, by company (attributed exactly like spend).</summary>
+        public Dictionary<int, int> RepliesByCompany { get; init; } = new();
+        /// <summary>The plan limit overrides in force (<see cref="PlanLimitRules.LoadOverrides"/>).</summary>
+        public Dictionary<string, PlanLimits> LimitOverrides { get; init; } = new();
+        /// <summary>True when some plan or override caps AI replies — the counts above are filled.</summary>
+        public bool ReplyLimits { get; init; }
+
+        /// <summary>AI replies this month inside one entity's subtree (a company counts like the bill).</summary>
+        public int Replies(int entityId)
+        {
+            if (!Entities.TryGetValue(entityId, out var e)) return RepliesByCompany.GetValueOrDefault(entityId);
+            if (e.ParentId == null) return RepliesByCompany.GetValueOrDefault(entityId);
+            return RepliesByEntity.Where(kv => Chain(kv.Key).Contains(entityId)).Sum(kv => kv.Value);
+        }
+
+        /// <summary>
+        /// The plan AI reply limit reached on the way up from this entity, or null —
+        /// the brake that hands chats to a person once a plan's month of replies is used.
+        /// </summary>
+        public PlanLimitBreach? ReplyBlocking(int? entityId)
+        {
+            if (!ReplyLimits || entityId == null) return null;
+            var chain = Chain(entityId);
+            if (chain.Count == 0) return null;
+            foreach (var p in PlanLimitRules.Points(Terms, LimitOverrides, chain))
+            {
+                if (p.Limits.AiReplies is not int max) continue;
+                var used = Replies(p.EntityId);
+                if (used >= max)
+                    return new PlanLimitBreach(PlanLimitBreach.KindAiReplies, null, max, used, p,
+                        Entities.TryGetValue(p.EntityId, out var row) ? row.Name : $"#{p.EntityId}");
+            }
+            return null;
+        }
+
+        /// <summary>Every place a plan caps AI replies, with this month's count (for the warnings).</summary>
+        public List<(PlanLimitPoint Point, string Name, int Max, int Used, int? TenantId)> ReplyStatuses()
+        {
+            var list = new List<(PlanLimitPoint, string, int, int, int?)>();
+            if (!ReplyLimits) return list;
+            var seen = new HashSet<int>();
+            foreach (var id in Entities.Keys)
+                foreach (var p in PlanLimitRules.Points(Terms, LimitOverrides, Chain(id)))
+                    if (p.Limits.AiReplies is int max && seen.Add(p.EntityId)
+                        && Entities.TryGetValue(p.EntityId, out var row))
+                        list.Add((p, row.Name, max, Replies(p.EntityId), row.TenantId));
+            return list;
+        }
 
         public List<int> Chain(int? entityId)
         {
@@ -244,10 +294,14 @@ public static class AiQuota
         // a plan that grants a per-login allowance is a cap too, so an org with no typed
         // cap but a plan allowance must still be priced
         var allowances = terms.Plans.Any(p => p.Active && p.UserAllowance > 0);
-        if (config.IsEmpty && !allowances && !always)
+        // a plan (or an override) that caps AI replies a month needs the month's counts too
+        var overrides = PlanLimitRules.LoadOverrides(sc);
+        var replyLimits = PlanLimitRules.AnyReplyLimits(terms, overrides);
+        if (config.IsEmpty && !allowances && !replyLimits && !always)
             return new Snapshot
             {
                 BuiltAt = nowUtc, Month = month, Currency = terms.Currency, Config = config, Terms = terms,
+                LimitOverrides = overrides,
             };
 
         var entities = db.Entities.AsNoTracking()
@@ -287,6 +341,8 @@ public static class AiQuota
         var byEntity = new Dictionary<int, double>();
         var byCompany = new Dictionary<int, double>();
         var byUser = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        var repliesByEntity = new Dictionary<int, int>();
+        var repliesByCompany = new Dictionary<int, int>();
         foreach (var u in rows)
         {
             var cost = LlmPricing.RowCost(prices, u.Model, u.PromptTokens, u.CompletionTokens,
@@ -302,6 +358,22 @@ public static class AiQuota
             if (company is int co) byCompany[co] = byCompany.GetValueOrDefault(co) + billed;
             if (!string.IsNullOrWhiteSpace(u.UserName))
                 byUser[u.UserName] = byUser.GetValueOrDefault(u.UserName) + billed;
+        }
+        // AI replies a customer actually received this month: one AI draft that went
+        // out (sent on its own, or approved / edited by a person) = one reply, however
+        // many model calls wrote it — what a plan's "AI replies a month" counts
+        if (replyLimits)
+        {
+            string[] delivered = { AiDraftStatus.AutoSent, AiDraftStatus.Sent, AiDraftStatus.Approved, AiDraftStatus.Edited };
+            foreach (var d in db.AiDrafts.AsNoTracking()
+                         .Where(d => d.CreatedAt >= from && d.CreatedAt < to && delivered.Contains(d.Status))
+                         .Select(d => new { d.EntityId, d.ContactId }).ToList())
+            {
+                var company = CompanyOf(d.EntityId)
+                              ?? (d.ContactId is int cid && contactCompany.TryGetValue(cid, out var cc) ? cc : (int?)null);
+                if (d.EntityId is int reid) repliesByEntity[reid] = repliesByEntity.GetValueOrDefault(reid) + 1;
+                if (company is int rco) repliesByCompany[rco] = repliesByCompany.GetValueOrDefault(rco) + 1;
+            }
         }
 
         // the allowance each login's plan grants (the entities they are bound to; none =
@@ -324,6 +396,8 @@ public static class AiQuota
             BuiltAt = nowUtc, Month = month, Currency = terms.Currency, Config = config, Terms = terms,
             Entities = entities, ByEntity = byEntity, ByCompany = byCompany, ByUser = byUser,
             PlanAllowance = planAllowance,
+            RepliesByEntity = repliesByEntity, RepliesByCompany = repliesByCompany,
+            LimitOverrides = overrides, ReplyLimits = replyLimits,
         };
     }
 
@@ -336,6 +410,18 @@ public static class AiQuota
         try { return Current(db, sc, nowUtc).Blocking(entityId); }
         catch { return null; }
     }
+
+    /// <summary>The plan AI reply limit that switches the AI off for this entity's conversations, or null (fails open).</summary>
+    public static PlanLimitBreach? ReplyBlock(AppDbContext db, ScopingService sc, int? entityId, DateTime? nowUtc = null)
+    {
+        if (entityId == null) return null;
+        try { return Current(db, sc, nowUtc).ReplyBlocking(entityId); }
+        catch { return null; }
+    }
+
+    /// <summary>The <c>ai_reason</c> of a conversation whose plan's AI replies are used up.</summary>
+    public static string ReplyReason(PlanLimitBreach b) =>
+        $"Off: AI reply limit reached for {b.EntityName} ({b.Used:N0} of {b.Max:N0} this month on {b.Point.Describe()})";
 
     /// <summary>The <c>ai_reason</c> of a conversation the quota switched off.</summary>
     public static string Reason(AiQuotaStatus s) =>
@@ -407,7 +493,7 @@ public static class AiQuota
         try
         {
             var snap = Current(db, sc, nowUtc);
-            if (snap.Config.IsEmpty && snap.PlanAllowance.Count == 0) return 0;
+            if (snap.Config.IsEmpty && snap.PlanAllowance.Count == 0 && !snap.ReplyLimits) return 0;
             Warned warned;
             try { warned = JsonSerializer.Deserialize<Warned>(sc.SettingValue(WarnedKey), Json) ?? new Warned(); }
             catch { warned = new Warned(); }
@@ -415,6 +501,15 @@ public static class AiQuota
             warned.Sent ??= new();
 
             var sent = 0;
+            foreach (var (point, name, max, used, tenant) in snap.ReplyStatuses())
+            {
+                var level = used >= max ? 100 : max > 0 && used >= max * 0.8 ? 80 : 0;
+                var key = $"replies:{point.EntityId}";
+                if (level == 0 || warned.Sent.GetValueOrDefault(key) >= level) continue;
+                warned.Sent[key] = level;
+                NotifyReplies(db, point, name, max, used, tenant, level);
+                sent++;
+            }
             foreach (var s in snap.All())
             {
                 var level = s.Reached ? 100 : s.State == AiQuotaStatus.Warn ? 80 : 0;
@@ -427,6 +522,19 @@ public static class AiQuota
             return sent;
         }
         catch { return 0; }
+    }
+
+    private static void NotifyReplies(AppDbContext db, PlanLimitPoint point, string name, int max, int used,
+        int? tenant, int level)
+    {
+        var plan = point.Describe();
+        var title = level >= 100 ? $"AI paused — AI replies used up for {name}" : $"AI replies at 80% — {name}";
+        var body = $"{used:N0} of the {max:N0} AI replies {plan} includes this month are used."
+                   + (level >= 100
+                       ? " The AI stops answering and hands chats to a person until next month, or until the limit is raised."
+                       : " At 100% the AI stops answering and chats go to a person.");
+        NotificationService.Notify(db, NotificationCategories.Admin, "system", title, body, "/billing",
+            NotificationAudience.Admins(tenant), new NotifyOptions { RefKey = $"plan-replies:{point.EntityId}:{level}" });
     }
 
     private static void Notify(AppDbContext db, AiQuotaStatus s, int level)

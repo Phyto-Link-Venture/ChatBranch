@@ -46,6 +46,9 @@ import { TourProvider } from '@/components/tour/TourProvider'
 // The floating pieces render nothing until opened (or until mounted, for the
 // dock), so they load as their own chunks after the page instead of riding in
 // every page's first JavaScript. ssr: false — none of them draws on the server.
+const PlanLimitDialog = dynamic(() => import('@/components/plan/PlanLimitDialog').then((m) => m.PlanLimitDialog), {
+  ssr: false,
+})
 const CommandPalette = dynamic(() => import('./CommandPalette').then((m) => m.CommandPalette), { ssr: false })
 const CampaignModal = dynamic(() => import('@/components/CampaignModal').then((m) => m.CampaignModal), { ssr: false })
 const AssistantDock = dynamic(() => import('@/components/assistant/AssistantDock').then((m) => m.AssistantDock), {
@@ -291,6 +294,9 @@ export function Shell({ children }: { children: ReactNode }) {
 
       {/* floating pieces never print */}
       <div className="print-hide contents">
+        <ErrorBoundary name="plan-limit">
+          <PlanLimitDialog />
+        </ErrorBoundary>
         <ErrorBoundary name="command-palette">
           <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} user={user} />
         </ErrorBoundary>

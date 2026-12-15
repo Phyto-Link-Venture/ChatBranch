@@ -362,7 +362,10 @@ public sealed class AiControls
         if (IgnoreQuota || entityId is not int id) return null;
         if (_quota.TryGetValue(id, out var cached)) return cached;
         var s = AiQuota.EntityBlock(_db, _sc, id, NowUtc);
-        return _quota[id] = s == null ? null : AiQuota.Reason(s);
+        if (s != null) return _quota[id] = AiQuota.Reason(s);
+        // a plan's AI replies for the month used up — the same brake as a spending cap
+        var replies = AiQuota.ReplyBlock(_db, _sc, id, NowUtc);
+        return _quota[id] = replies == null ? null : AiQuota.ReplyReason(replies);
     }
 
     private readonly Dictionary<int, string?> _credit = new();
