@@ -498,6 +498,8 @@ export const chats = {
     voiceCallAt: 'Voice call · {time}',
     systemNote: '{text} · {time}',
     privateNote: 'Private note — not sent',
+    showNotes: 'Show private notes ({count})',
+    hideNotes: 'Hide private notes ({count})',
     fromPhone: 'Sent from the phone',
     fromMailApp: 'Sent from the mail app',
     recalled: {

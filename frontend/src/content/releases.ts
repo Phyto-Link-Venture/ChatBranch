@@ -39,6 +39,21 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.9.1',
+    date: '2026-12-15',
+    title: { en: 'Private notes tucked away', ms: 'Nota peribadi disembunyikan', zh: '内部备注默认隐藏' },
+    changes: [
+      {
+        kind: 'improved',
+        text: {
+          en: 'Private notes no longer fill the conversation. They stay hidden until you click “Show private notes” at the top of the chat, and the button shows how many there are.',
+          ms: 'Nota peribadi tidak lagi memenuhi perbualan. Ia kekal tersembunyi sehingga anda klik “Tunjuk nota peribadi” di bahagian atas sembang, dan butang itu menunjukkan bilangannya.',
+          zh: '内部备注不再占满对话。点击聊天顶部的“显示内部备注”后才会显示，按钮上会标出备注数量。',
+        },
+      },
+    ],
+  },
+  {
     version: '1.9.0',
     date: '2026-12-15',
     title: { en: 'Plans with limits', ms: 'Pelan dengan had', zh: '带限额的套餐' },

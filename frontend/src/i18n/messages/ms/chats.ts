@@ -498,6 +498,8 @@ export const chats: Dict<typeof source> = {
     voiceCallAt: 'Panggilan suara · {time}',
     systemNote: '{text} · {time}',
     privateNote: 'Nota peribadi — tidak dihantar',
+    showNotes: 'Tunjuk nota peribadi ({count})',
+    hideNotes: 'Sembunyi nota peribadi ({count})',
     fromPhone: 'Dihantar dari telefon',
     fromMailApp: 'Dihantar dari aplikasi e-mel',
     recalled: {
