@@ -39,6 +39,21 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.8.1',
+    date: '2026-12-15',
+    title: { en: 'White-label connect fix', ms: 'Pembetulan sambungan berlabel putih', zh: '白标连接修复' },
+    changes: [
+      {
+        kind: 'fixed',
+        text: {
+          en: 'Saving a brand name for white-label connect without a logo or colour now reaches the connect screen.',
+          ms: 'Menyimpan nama jenama untuk sambungan berlabel putih tanpa logo atau warna kini sampai ke skrin sambungan.',
+          zh: '为白标连接保存品牌名称时，即使没有标志或颜色，现在也能正确显示在连接页面上。',
+        },
+      },
+    ],
+  },
+  {
     version: '1.8.0',
     date: '2026-12-15',
     title: { en: 'Connect accounts under your own brand', ms: 'Sambungkan akaun di bawah jenama anda sendiri', zh: '以您自己的品牌连接账号' },

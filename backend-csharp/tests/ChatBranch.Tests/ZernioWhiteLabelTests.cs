@@ -92,6 +92,10 @@ public class ZernioWhiteLabelTests : IClassFixture<ZernioFactory>
         var su = await Super();
         var put = await su.PutAsJsonAsync("/api/social/white-label", new { headless = true });
         Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+        // the welcome screen is told only what is set: Zernio refuses a null field
+        var screen = Assert.Single(_f.Zernio.Of("SetWelcomeScreen"));
+        Assert.Equal(false, screen["showByDefault"]);
+        Assert.DoesNotContain(screen, kv => kv.Value == null);
         Assert.True((await Json(put)).GetProperty("hides_connection_service").GetBoolean());
 
         var (entityId, slug) = NewEntity();

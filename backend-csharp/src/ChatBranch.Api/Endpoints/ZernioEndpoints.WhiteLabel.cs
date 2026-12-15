@@ -77,13 +77,13 @@ public static partial class ZernioEndpoints
             // the brand of the hosted welcome / result screens, saved once at the connection service too
             if ((brandChanged || changes.Count > 0) && zernio.IsConfigured)
             {
-                var r = await zernio.SetWelcomeScreenAsync(new Dictionary<string, object?>
-                {
-                    ["showByDefault"] = wl.BrandName.Length > 0 && !wl.Headless,
-                    ["brandName"] = wl.BrandName.Length > 0 ? wl.BrandName : null,
-                    ["logoUrl"] = wl.LogoUrl.Length > 0 ? wl.LogoUrl : null,
-                    ["theme"] = wl.PrimaryColor.Length > 0 ? new Dictionary<string, object?> { ["primaryColor"] = wl.PrimaryColor } : null,
-                });
+                // Zernio refuses a null field ("expected string, received null"): an unset one is left out
+                var screen = new Dictionary<string, object?> { ["showByDefault"] = wl.BrandName.Length > 0 && !wl.Headless };
+                if (wl.BrandName.Length > 0) screen["brandName"] = wl.BrandName;
+                if (wl.LogoUrl.Length > 0) screen["logoUrl"] = wl.LogoUrl;
+                if (wl.PrimaryColor.Length > 0)
+                    screen["theme"] = new Dictionary<string, object?> { ["primaryColor"] = wl.PrimaryColor };
+                var r = await zernio.SetWelcomeScreenAsync(screen);
                 if (!r.Ok) warning = "Saved here, but the connection service did not take the brand yet: " + r.Error;
             }
             wl.Save(sc);
