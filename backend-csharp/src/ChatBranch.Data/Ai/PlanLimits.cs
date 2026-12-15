@@ -170,6 +170,25 @@ public sealed class PlanLimits
         limits = null;
         error = null;
         if (value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined) return true;
+        // Some MCP clients send an object argument as its JSON text (a tool list
+        // cached from before `limits` existed does); read the text as the object.
+        if (value.ValueKind == JsonValueKind.String)
+        {
+            var text = value.GetString()?.Trim() ?? "";
+            if (text.Length == 0) return true;
+            if (text.StartsWith('{'))
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(text);
+                    return TryRead(doc.RootElement.Clone(), out limits, out error);
+                }
+                catch (JsonException)
+                {
+                    // falls through to the shape error below
+                }
+            }
+        }
         if (value.ValueKind != JsonValueKind.Object)
         {
             error = "limits must be an object: {channels, per_channel: {whatsapp: 1}, other_channels, staff, branches, ai_replies, bookings, journeys, voice_calls, api}.";

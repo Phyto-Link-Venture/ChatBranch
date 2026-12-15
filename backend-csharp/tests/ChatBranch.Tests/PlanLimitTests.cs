@@ -353,5 +353,13 @@ public class PlanLimitTests : IClassFixture<ApiFactory>
         Assert.False(Read("""{"per_channel": {"fax": 1}}""").Ok);
         Assert.False(Read("""{"seats": 2}""").Ok);
         Assert.True(Read("""{"channels": null}""").Ok);
+        // an object sent as its JSON text (an MCP client with an older tool list)
+        var ok = PlanLimits.TryRead(JsonDocument.Parse("\"{\\\"channels\\\": 1, \\\"api\\\": false}\"").RootElement,
+            out var fromText, out _);
+        Assert.True(ok);
+        Assert.Equal(1, fromText!.Channels);
+        Assert.False(fromText.Api);
+        Assert.False(Read("\"not json\"").Ok);
+        Assert.False(Read("\"{\\\"seats\\\": 2}\"").Ok);
     }
 }
