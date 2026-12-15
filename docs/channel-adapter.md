@@ -72,7 +72,7 @@ not coming back as buyer messages, Shopify's refusal, health verdicts).
 
 ---
 
-## 0b. Managed connections through Zernio (WhatsApp, Messenger, Instagram DM, Telegram, SMS)
+## 0b. Managed connections through Zernio (WhatsApp, Messenger, Instagram DM, Telegram, SMS, TikTok DM)
 
 Zernio is a CONNECTION METHOD on ChatBranch's native messaging channels
 (`Data/Zernio/`, `ZernioNative`): one Zernio account = ONE `ChannelAccount` on its
@@ -98,6 +98,34 @@ answered 200 and ignored. The webhook (`POST /api/zernio/webhook`) verifies
 `POST /api/zernio/webhook/register` creates it with a generated secret, subscribed
 to `account.*` + `message.*` only. Not verified against a live Zernio account:
 tested with `FakeZernioClient` (`ZernioTests`, `ZernioNativeTests`).
+
+### White-label connect (the client never sees Zernio)
+
+Settings → App & provider keys → White-label connect (`app_keys.manage`, org-wide,
+Setting `zernio_white_label`, `ZernioWhiteLabel`). Three optional parts for the OAuth
+platforms (Instagram, Messenger, TikTok — WhatsApp keeps its Embedded Signup):
+
+- **Headless** — the connect link carries `headless=true&welcome=false`: the platform's
+  own sign-in returns straight to ChatBranch. A Messenger sign-in comes back with
+  `step=select_page&profileId&tempToken&userProfile`; `ManagedPagePicker` lists the
+  Pages (`POST /api/social/connect/facebook/pages`) and connects one
+  (`POST /api/social/connect/facebook/select`, audited `zernio.connect`).
+- **Connect domain** — `POST /api/social/white-label/domain {hostname}` registers a
+  subdomain the business owns and lists the CNAME (→ `cname.zerniocdn.com`) + TXT
+  records to add at its DNS host; `…/domain/verify` checks them and switches
+  `connectEnabled` on once the certificate is issued. Zernio's welcome / result screens
+  and (with an own app) the OAuth callback then run there.
+- **Own platform app** — `POST /api/social/white-label/apps {platform, client_id,
+  client_secret}` registers the business's own Meta / TikTok app at Zernio (the secret is
+  sent once and never stored or echoed); connects of that platform pass `oauthAppId`, so
+  the platform's consent screen names the business's app. Add the shown redirect URI to
+  the app's console first; the platform's App Review still applies.
+
+Without any of them a connect is exactly as before (Zernio's hosted pickers, Zernio's
+app on the consent screen, zernio.com in the address bar while it redirects).
+TikTok DMs: Business accounts outside the EEA, Switzerland and the UK; reply-only, 10
+messages within 48 h of the customer's last. LinkedIn and YouTube have no DM API, so
+they are never a managed connection.
 
 ### Self-serve WhatsApp onboarding (the client connects their own number)
 

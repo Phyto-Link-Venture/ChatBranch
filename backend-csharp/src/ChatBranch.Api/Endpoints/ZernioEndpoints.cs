@@ -67,6 +67,7 @@ public static partial class ZernioEndpoints
         MapZernio(app);
         MapAccounts(app);
         MapWhatsAppOnboarding(app);   // ZernioEndpoints.WhatsApp.cs
+        MapWhiteLabel(app);           // ZernioEndpoints.WhiteLabel.cs
     }
 
     // ---- /api/zernio: the key, the status, the webhook ----------------------------
@@ -381,13 +382,23 @@ public static partial class ZernioEndpoints
             if (platform == "whatsapp")
                 return await StartWhatsAppSignupAsync(body, db, sc, zernio, ctx, entityId, profileId, common);
 
+            // white-label (ZernioEndpoints.WhiteLabel.cs): headless / branded welcome / the deployment's own app
+            var wl = ZernioWhiteLabel.Load(sc);
+            var extra = wl.ConnectParams(platform);
             var redirect = Dashboard(ctx, sc) + "/channels?zernio=connected";
-            var hosted = await zernio.ConnectUrlAsync(platform, profileId, redirect);
+            var hosted = await zernio.ConnectUrlAsync(platform, profileId, redirect, extra: extra);
             if (!hosted.Ok) return Results.Json(new { detail = hosted.Error, code = "zernio_error" }, statusCode: 502);
             var url = hosted.Str("authUrl");
             if (url.Length == 0) return Results.Json(new { detail = "No connect URL came back." }, statusCode: 502);
-            AuditTrail.Write(db, "zernio.connect", platform, "managed connection started", entityId: entityId);
-            var outv = new Dictionary<string, object?>(common) { ["flow"] = "hosted", ["url"] = url };
+            AuditTrail.Write(db, "zernio.connect", platform,
+                "managed connection started" + (extra.Count > 0 ? " (white-label)" : ""), entityId: entityId);
+            var outv = new Dictionary<string, object?>(common)
+            {
+                ["flow"] = "hosted",
+                ["url"] = url,
+                ["white_label"] = extra.Count > 0,
+                ["headless"] = extra.ContainsKey("headless"),
+            };
             return Results.Ok(outv);
         }).RequireAuthorization(AuthPolicies.Authenticated).RequireCapability("channels.manage");
 

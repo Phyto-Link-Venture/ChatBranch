@@ -208,6 +208,7 @@ public class PermissionGatesTests : IClassFixture<ApiFactory>
         // managed connections through Zernio (409 zernio_not_configured in the suite is still "through")
         ("/api/zernio/status", new[] { "app_keys.manage" }),
         ("/api/social/accounts", new[] { "channels.view" }),
+        ("/api/social/white-label", new[] { "app_keys.manage" }),
         ("/api/whatsapp/assignments", new[] { "account_assignment.manage" }),
         ("/api/whatsapp/routing-rules", new[] { "account_assignment.manage" }),
         ("/api/whatsapp/recovery", new[] { "account_assignment.manage", "analytics.view" }),

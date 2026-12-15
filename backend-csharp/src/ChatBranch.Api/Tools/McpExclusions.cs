@@ -63,6 +63,7 @@ public static class McpExclusions
         new("GET", "/api/zernio/status", CredentialRead),
         new("POST", "/api/zernio/test", "tests the deployment's Zernio API key (Settings → Integrations) — a credential check a person runs after saving the key"),
         new("POST", "/api/zernio/webhook/register", Credentials + " (it generates and stores the Zernio webhook signing secret)"),
+        new("POST", "/api/social/white-label/apps", Credentials + " (a platform app's client secret, sent once to the connection service — typed by a person, never by an assistant)"),
         new("POST", "/api/social/connect/whatsapp", Credentials + " (a business's own Meta System User token for a managed WhatsApp connection — typed by a person, never by an assistant)"),
         new("POST", "/api/social/phone-numbers/purchase",
             "spends the owner's money: buying a number starts a recurring monthly charge on their bill. A person " +

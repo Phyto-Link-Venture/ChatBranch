@@ -111,5 +111,71 @@ public static partial class ToolCatalog
             "platform grant is revoked — ask the person first.", "DELETE", "/api/social/accounts/{id}", manage,
             new[] { A.Str("id", "The account id (social_list_accounts, or zernio_account_id on an inbox row).", req: true) },
             destructive: true, outside: true);
+
+        // ---- white-label connect: the client never sees the connection service -------------
+        var keys = C("app_keys.manage");
+        yield return T(g, "social_get_white_label", "Read the white-label connect settings",
+            "How a client's Instagram / Messenger / TikTok connect is branded: headless (no screen of the " +
+            "connection service at all; a Facebook Page is picked inside ChatBranch), the brand of the welcome " +
+            "screen, the deployment's own connect subdomain (its CNAME + TXT records and whether it is live) and " +
+            "the platforms that use the deployment's own app, with the redirect address each platform's console needs.",
+            "GET", "/api/social/white-label", keys, Array.Empty<ToolArg>());
+
+        yield return T(g, "social_set_white_label", "Change the white-label connect settings",
+            "Turn headless connect on or off, and set the brand the hosted welcome screen shows when headless is off " +
+            "(brand_name, an https logo_url, primary_color as #RRGGBB). Omitted fields stay as they are.",
+            "PUT", "/api/social/white-label", keys,
+            new[]
+            {
+                A.Bool("headless", "true = no connection-service screen at all during a connect."),
+                A.Str("brand_name", "The name on the welcome screen (\"\" clears it)."),
+                A.Str("logo_url", "An https address of the logo (\"\" clears it)."),
+                A.Str("primary_color", "The brand colour, #RRGGBB (\"\" clears it)."),
+            }, outside: true, idempotent: true);
+
+        yield return T(g, "social_add_connect_domain", "Add the connect subdomain",
+            "Start using a subdomain the business owns (connect.example.com) for the connect screens and callbacks. " +
+            "The answer lists the CNAME and TXT records a person must add at their DNS host; then " +
+            "social_verify_connect_domain checks them.",
+            "POST", "/api/social/white-label/domain", keys,
+            new[] { A.Str("hostname", "The subdomain, such as connect.example.com (never the main domain).", req: true) },
+            outside: true);
+
+        yield return T(g, "social_verify_connect_domain", "Check the connect subdomain's DNS records",
+            "Check whether the connect subdomain's DNS records are in place. Once its certificate is issued it is " +
+            "switched on for connect links (live: true).",
+            "POST", "/api/social/white-label/domain/verify", keys, Array.Empty<ToolArg>(), outside: true, idempotent: true);
+
+        yield return T(g, "social_remove_connect_domain", "Stop using the connect subdomain",
+            "Stop using the connect subdomain: connect screens go back to the connection service's own domain. " +
+            "Ask the person first.",
+            "DELETE", "/api/social/white-label/domain", keys, Array.Empty<ToolArg>(), destructive: true, outside: true);
+
+        yield return T(g, "social_remove_own_app", "Stop using the deployment's own platform app",
+            "Stop connecting new accounts of one platform (instagram, facebook or tiktok) through the deployment's " +
+            "own app; new connects use the connection service's app again. Ask the person first.",
+            "DELETE", "/api/social/white-label/apps/{platform}", keys,
+            new[] { A.Str("platform", "instagram, facebook or tiktok.", req: true) }, destructive: true, outside: true);
+
+        yield return T(g, "social_list_connect_pages", "List the Facebook Pages of a headless Messenger sign-in",
+            "After a headless Messenger connect, the browser comes back with step=select_page, profileId and " +
+            "tempToken: this lists that sign-in's Facebook Pages to choose from (the token lasts a few minutes).",
+            "POST", "/api/social/connect/facebook/pages", manage,
+            new[]
+            {
+                A.Str("profile_id", "The profileId the sign-in came back with.", req: true),
+                A.Str("temp_token", "The tempToken the sign-in came back with.", req: true),
+            });
+
+        yield return T(g, "social_connect_facebook_page", "Connect the chosen Facebook Page",
+            "Finish a headless Messenger connect with the Page the person chose: it becomes a Messenger inbox.",
+            "POST", "/api/social/connect/facebook/select", manage,
+            new[]
+            {
+                A.Str("profile_id", "The profileId the sign-in came back with.", req: true),
+                A.Str("temp_token", "The tempToken the sign-in came back with.", req: true),
+                A.Str("page_id", "The chosen Page's id (social_list_connect_pages).", req: true),
+                A.Str("user_profile", "The userProfile the sign-in came back with, as it arrived."),
+            }, outside: true);
     }
 }

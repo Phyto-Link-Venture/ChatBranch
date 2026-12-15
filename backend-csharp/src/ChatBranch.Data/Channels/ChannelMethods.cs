@@ -47,7 +47,7 @@ public static class ChannelMethods
         new(ChannelIds.Viber, "Viber", new[] { D("Viber bot") }),
         new(ChannelIds.WeChat, "WeChat", new[] { D("WeChat Official Account") }),
         new(ChannelIds.Zalo, "Zalo", new[] { D("Zalo Official Account") }),
-        new(ChannelIds.TikTok, "TikTok", new[] { D("TikTok Business") }),
+        new(ChannelIds.TikTok, "TikTok", new[] { D("TikTok Business"), Managed }),
         new(ChannelIds.Douyin, "Douyin", new[] { D("Douyin enterprise account") }),
         new(ChannelIds.Shopee, "Shopee", new[] { D("Seller service") }),
         new(ChannelIds.Lazada, "Lazada", new[] { D("Seller service") }),

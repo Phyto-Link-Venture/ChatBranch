@@ -101,7 +101,30 @@ public interface IZernioClient
     /// (no Facebook SDK, no second number picker).
     /// </summary>
     Task<ZernioReply> ConnectUrlAsync(string platform, string profileId, string redirectUrl,
-        string? onboarding = null, string? signup = null, CancellationToken ct = default);
+        string? onboarding = null, string? signup = null, CancellationToken ct = default,
+        IReadOnlyDictionary<string, string>? extra = null);
+
+    // ---- white-label connect (ZernioWhiteLabel) --------------------------------
+    /// <summary>POST /v1/connect/custom-domains {hostname} → {customDomain:{id, hostname, status, connectEnabled, ownershipVerified, records[]}}.</summary>
+    Task<ZernioReply> CreateConnectDomainAsync(string hostname, CancellationToken ct = default);
+    /// <summary>POST /v1/connect/custom-domains/{id}/verify → {customDomain:{…}}: ownershipVerified once the TXT record is found, status active once the certificate is issued.</summary>
+    Task<ZernioReply> VerifyConnectDomainAsync(string domainId, CancellationToken ct = default);
+    /// <summary>PATCH /v1/connect/custom-domains/{id} {connectEnabled} — an active domain carries connect links only once this is on.</summary>
+    Task<ZernioReply> UpdateConnectDomainAsync(string domainId, bool connectEnabled, CancellationToken ct = default);
+    /// <summary>DELETE /v1/connect/custom-domains/{id}.</summary>
+    Task<ZernioReply> DeleteConnectDomainAsync(string domainId, CancellationToken ct = default);
+    /// <summary>POST /v1/connect/oauth-apps {platform, label, clientId, clientSecret, callbackOnConnectDomain} → 201 {app:{id, redirectUri, status…}}. The secret goes to Zernio only.</summary>
+    Task<ZernioReply> CreateOAuthAppAsync(string platform, string label, string clientId, string clientSecret,
+        bool callbackOnConnectDomain, CancellationToken ct = default);
+    /// <summary>DELETE /v1/connect/oauth-apps/{id}.</summary>
+    Task<ZernioReply> DeleteOAuthAppAsync(string appId, CancellationToken ct = default);
+    /// <summary>PUT /v1/connect/welcome-screen {showByDefault, brandName, logoUrl, theme:{primaryColor}}.</summary>
+    Task<ZernioReply> SetWelcomeScreenAsync(Dictionary<string, object?> body, CancellationToken ct = default);
+    /// <summary>GET /v1/connect/facebook/select-page?profileId=&amp;tempToken= → {pages:[{id, name, username, category, picture}]} (a headless connect's own Page picker).</summary>
+    Task<ZernioReply> ConnectFacebookPagesAsync(string profileId, string tempToken, CancellationToken ct = default);
+    /// <summary>POST /v1/connect/facebook/select-page {profileId, pageId, tempToken, userProfile} → {account:{accountId, platform, username, isActive, selectedPageName}}.</summary>
+    Task<ZernioReply> ConnectFacebookSelectAsync(string profileId, string pageId, string tempToken,
+        JsonElement userProfile, CancellationToken ct = default);
     /// <summary>DELETE /v1/accounts/{accountId}.</summary>
     Task<ZernioReply> DeleteAccountAsync(string accountId, CancellationToken ct = default);
     /// <summary>PATCH /v1/accounts/{accountId} {profileId} → {message, profileId} (moveAccountToProfile).</summary>
@@ -199,7 +222,16 @@ public sealed class NullZernioClient : IZernioClient
     public Task<ZernioReply> CreateProfileAsync(string n, string e, CancellationToken ct = default) => No();
     public Task<ZernioReply> ListAccountsAsync(string? p = null, CancellationToken ct = default) => No();
     public Task<ZernioReply> ConnectUrlAsync(string pl, string p, string r, string? o = null, string? s = null,
-        CancellationToken ct = default) => No();
+        CancellationToken ct = default, IReadOnlyDictionary<string, string>? x = null) => No();
+    public Task<ZernioReply> CreateConnectDomainAsync(string h, CancellationToken ct = default) => No();
+    public Task<ZernioReply> VerifyConnectDomainAsync(string d, CancellationToken ct = default) => No();
+    public Task<ZernioReply> UpdateConnectDomainAsync(string d, bool e, CancellationToken ct = default) => No();
+    public Task<ZernioReply> DeleteConnectDomainAsync(string d, CancellationToken ct = default) => No();
+    public Task<ZernioReply> CreateOAuthAppAsync(string p, string l, string c, string s, bool cb, CancellationToken ct = default) => No();
+    public Task<ZernioReply> DeleteOAuthAppAsync(string a, CancellationToken ct = default) => No();
+    public Task<ZernioReply> SetWelcomeScreenAsync(Dictionary<string, object?> b, CancellationToken ct = default) => No();
+    public Task<ZernioReply> ConnectFacebookPagesAsync(string p, string t, CancellationToken ct = default) => No();
+    public Task<ZernioReply> ConnectFacebookSelectAsync(string p, string g, string t, JsonElement u, CancellationToken ct = default) => No();
     public Task<ZernioReply> DeleteAccountAsync(string a, CancellationToken ct = default) => No();
     public Task<ZernioReply> MoveAccountAsync(string a, string p, CancellationToken ct = default) => No();
     public Task<ZernioReply> FacebookPagesAsync(string a, bool r = false, CancellationToken ct = default) => No();
@@ -348,13 +380,61 @@ public sealed class HttpZernioClient : IZernioClient
             null, ct);
 
     public Task<ZernioReply> ConnectUrlAsync(string platform, string profileId, string redirectUrl,
-        string? onboarding = null, string? signup = null, CancellationToken ct = default) =>
+        string? onboarding = null, string? signup = null, CancellationToken ct = default,
+        IReadOnlyDictionary<string, string>? extra = null) =>
         CallAsync(HttpMethod.Get,
             $"/connect/{E(platform)}?profileId={E(profileId)}" +
             (redirectUrl.Length > 0 ? "&redirect_url=" + E(redirectUrl) : "") +
             // sent only when asked for: another platform's connect must look exactly as it did
             (string.IsNullOrWhiteSpace(onboarding) ? "" : "&onboarding=" + E(onboarding!.Trim())) +
-            (string.IsNullOrWhiteSpace(signup) ? "" : "&signup=" + E(signup!.Trim())), null, ct);
+            (string.IsNullOrWhiteSpace(signup) ? "" : "&signup=" + E(signup!.Trim())) +
+            // white-label: headless / welcome / oauthAppId (ZernioWhiteLabel.ConnectParams)
+            string.Concat((extra ?? new Dictionary<string, string>())
+                .Where(kv => kv.Key.Length > 0 && kv.Value.Length > 0)
+                .Select(kv => "&" + E(kv.Key) + "=" + E(kv.Value))), null, ct);
+
+    public Task<ZernioReply> CreateConnectDomainAsync(string hostname, CancellationToken ct = default) =>
+        CallAsync(HttpMethod.Post, "/connect/custom-domains", new Dictionary<string, object?> { ["hostname"] = hostname }, ct);
+
+    public Task<ZernioReply> VerifyConnectDomainAsync(string domainId, CancellationToken ct = default) =>
+        CallAsync(HttpMethod.Post, $"/connect/custom-domains/{E(domainId)}/verify", null, ct);
+
+    public Task<ZernioReply> UpdateConnectDomainAsync(string domainId, bool connectEnabled, CancellationToken ct = default) =>
+        CallAsync(HttpMethod.Patch, $"/connect/custom-domains/{E(domainId)}",
+            new Dictionary<string, object?> { ["connectEnabled"] = connectEnabled }, ct);
+
+    public Task<ZernioReply> DeleteConnectDomainAsync(string domainId, CancellationToken ct = default) =>
+        CallAsync(HttpMethod.Delete, $"/connect/custom-domains/{E(domainId)}", null, ct);
+
+    public Task<ZernioReply> CreateOAuthAppAsync(string platform, string label, string clientId, string clientSecret,
+        bool callbackOnConnectDomain, CancellationToken ct = default) =>
+        CallAsync(HttpMethod.Post, "/connect/oauth-apps", new Dictionary<string, object?>
+        {
+            ["platform"] = platform,
+            ["label"] = label,
+            ["clientId"] = clientId,
+            ["clientSecret"] = clientSecret,
+            ["callbackOnConnectDomain"] = callbackOnConnectDomain,
+        }, ct);
+
+    public Task<ZernioReply> DeleteOAuthAppAsync(string appId, CancellationToken ct = default) =>
+        CallAsync(HttpMethod.Delete, $"/connect/oauth-apps/{E(appId)}", null, ct);
+
+    public Task<ZernioReply> SetWelcomeScreenAsync(Dictionary<string, object?> body, CancellationToken ct = default) =>
+        CallAsync(HttpMethod.Put, "/connect/welcome-screen", body, ct);
+
+    public Task<ZernioReply> ConnectFacebookPagesAsync(string profileId, string tempToken, CancellationToken ct = default) =>
+        CallAsync(HttpMethod.Get, $"/connect/facebook/select-page?profileId={E(profileId)}&tempToken={E(tempToken)}", null, ct);
+
+    public Task<ZernioReply> ConnectFacebookSelectAsync(string profileId, string pageId, string tempToken,
+        JsonElement userProfile, CancellationToken ct = default) =>
+        CallAsync(HttpMethod.Post, "/connect/facebook/select-page", new Dictionary<string, object?>
+        {
+            ["profileId"] = profileId,
+            ["pageId"] = pageId,
+            ["tempToken"] = tempToken,
+            ["userProfile"] = userProfile.ValueKind == JsonValueKind.Undefined ? null : userProfile,
+        }, ct);
 
     public Task<ZernioReply> DeleteAccountAsync(string accountId, CancellationToken ct = default) =>
         CallAsync(HttpMethod.Delete, $"/accounts/{E(accountId)}", null, ct);

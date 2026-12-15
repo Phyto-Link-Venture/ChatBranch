@@ -49,6 +49,9 @@ public sealed class FakeZernioClient : IZernioClient
         Countries.Clear();
         Released.Clear();
         TelegramStatus = null;
+        DomainStatus = "pending";
+        DomainOwnershipVerified = false;
+        HeadlessPages.Clear();
     }
 
     public List<Dictionary<string, object?>> Of(string call) =>
@@ -83,12 +86,14 @@ public sealed class FakeZernioClient : IZernioClient
         Do("ListAccounts", new() { ["profileId"] = profileId }, () => ZernioReply.Of(new { accounts = Accounts, hasAnalyticsAccess = false }));
 
     public Task<ZernioReply> ConnectUrlAsync(string platform, string profileId, string redirectUrl,
-        string? onboarding = null, string? signup = null, CancellationToken ct = default) =>
+        string? onboarding = null, string? signup = null, CancellationToken ct = default,
+        IReadOnlyDictionary<string, string>? extra = null) =>
         Do("ConnectUrl", new()
             {
                 ["platform"] = platform, ["profileId"] = profileId, ["redirect_url"] = redirectUrl,
                 // null = the parameter was NOT sent (Zernio's own default would apply)
                 ["onboarding"] = onboarding, ["signup"] = signup,
+                ["extra"] = extra == null ? new Dictionary<string, string>() : new Dictionary<string, string>(extra),
             },
             // real Zernio answers a state with the URL; its callback params do not carry one back
             () => ZernioReply.Of(new
@@ -133,6 +138,83 @@ public sealed class FakeZernioClient : IZernioClient
             if (!FacebookPages.TryGetValue(accountId, out var fp)) return ZernioReply.Fail("not found", 404);
             FacebookPages[accountId] = (fp.Pages, pageId);
             return ZernioReply.Of(new { message = "Facebook page updated successfully", selectedPage = new { id = pageId } });
+        });
+
+    // ---- white-label connect ------------------------------------------------------------
+    /// <summary>The connect domain's state as verify answers it: pending → active (set by the test).</summary>
+    public string DomainStatus { get; set; } = "pending";
+    public bool DomainOwnershipVerified { get; set; }
+    /// <summary>Pages a headless Facebook connect lists for its temp token.</summary>
+    public List<object> HeadlessPages { get; } = new();
+
+    private object Domain(string id, string host, bool enabled) => new
+    {
+        id, hostname = host, zone = string.Join('.', host.Split('.').Skip(1)), status = DomainStatus,
+        connectEnabled = enabled, ownershipVerified = DomainOwnershipVerified,
+        records = new object[]
+        {
+            new { type = "CNAME", name = host, host = host.Split('.')[0], value = "cname.zerniocdn.com" },
+            new { type = "TXT", name = "_zernio-verify." + host, host = "_zernio-verify." + host.Split('.')[0], value = "zernio-verify=abc" },
+        },
+    };
+
+    public Task<ZernioReply> CreateConnectDomainAsync(string hostname, CancellationToken ct = default) =>
+        Do("CreateConnectDomain", new() { ["hostname"] = hostname },
+            () => ZernioReply.Of(new { customDomain = Domain("dom-1", hostname, false) }, 201));
+
+    public Task<ZernioReply> VerifyConnectDomainAsync(string domainId, CancellationToken ct = default) =>
+        Do("VerifyConnectDomain", new() { ["domainId"] = domainId },
+            () => ZernioReply.Of(new { customDomain = Domain(domainId, "connect.example.com", false) }));
+
+    public Task<ZernioReply> UpdateConnectDomainAsync(string domainId, bool connectEnabled, CancellationToken ct = default) =>
+        Do("UpdateConnectDomain", new() { ["domainId"] = domainId, ["connectEnabled"] = connectEnabled },
+            () => ZernioReply.Of(new { customDomain = Domain(domainId, "connect.example.com", connectEnabled) }));
+
+    public Task<ZernioReply> DeleteConnectDomainAsync(string domainId, CancellationToken ct = default) =>
+        Do("DeleteConnectDomain", new() { ["domainId"] = domainId }, () => ZernioReply.Of(new { success = true }));
+
+    public Task<ZernioReply> CreateOAuthAppAsync(string platform, string label, string clientId, string clientSecret,
+        bool callbackOnConnectDomain, CancellationToken ct = default) =>
+        Do("CreateOAuthApp", new()
+        {
+            ["platform"] = platform, ["label"] = label, ["clientId"] = clientId, ["clientSecret"] = clientSecret,
+            ["callbackOnConnectDomain"] = callbackOnConnectDomain,
+        }, () => ZernioReply.Of(new
+        {
+            app = new
+            {
+                id = Next("app"), platform, label, clientId, status = "ok", accountCount = 0,
+                redirectUri = (callbackOnConnectDomain ? "https://connect.example.com" : "https://zernio.com")
+                              + $"/api/v1/connect/{platform}/callback",
+                callbackOnConnectDomain,
+            },
+        }, 201));
+
+    public Task<ZernioReply> DeleteOAuthAppAsync(string appId, CancellationToken ct = default) =>
+        Do("DeleteOAuthApp", new() { ["appId"] = appId }, () => ZernioReply.Of(new { success = true }));
+
+    public Task<ZernioReply> SetWelcomeScreenAsync(Dictionary<string, object?> body, CancellationToken ct = default) =>
+        Do("SetWelcomeScreen", body, () => ZernioReply.Of(new { success = true }));
+
+    public Task<ZernioReply> ConnectFacebookPagesAsync(string profileId, string tempToken, CancellationToken ct = default) =>
+        Do("ConnectFacebookPages", new() { ["profileId"] = profileId, ["tempToken"] = tempToken },
+            () => tempToken == "expired"
+                ? ZernioReply.Fail("Invalid or expired token", 400)
+                : ZernioReply.Of(new { pages = HeadlessPages }));
+
+    public Task<ZernioReply> ConnectFacebookSelectAsync(string profileId, string pageId, string tempToken,
+        JsonElement userProfile, CancellationToken ct = default) =>
+        Do("ConnectFacebookSelect", new()
+        {
+            ["profileId"] = profileId, ["pageId"] = pageId, ["tempToken"] = tempToken,
+            ["userProfile"] = userProfile.ValueKind == JsonValueKind.Undefined ? null : userProfile.GetRawText(),
+        }, () =>
+        {
+            var acct = new { accountId = Next("acct"), platform = "facebook", username = "brandpage", isActive = true,
+                selectedPageName = "Brand Page", profileId };
+            Accounts.Add(new { _id = acct.accountId, platform = "facebook", username = "brandpage", displayName = "Brand Page",
+                profileId, isActive = true });
+            return ZernioReply.Of(new { message = "Facebook page connected successfully", account = acct });
         });
 
     /// <summary>Zernio answers the move but its listing still shows the old profile (eventual consistency).</summary>
@@ -446,7 +528,7 @@ public class ZernioTests : IClassFixture<ZernioFactory>
         _f.Zernio.Profiles.Add(new { _id = "prof-default", name = "Default", isDefault = true, externalId = (string?)null });
         _f.Zernio.Profiles.Add(new { _id = pid, name = "Main", isDefault = false, externalId = $"cb-entity-{entity}" });
         var zid = "zacc-" + U();
-        var tiktok = "zacc-tt-" + U();
+        var tiktok = "zacc-yt-" + U();
         _f.Zernio.Accounts.Add(new
         {
             _id = zid, platform = "telegram", username = "kopi_bot", displayName = "Kopi", profilePicture = "https://cdn.example/t.jpg",
@@ -455,7 +537,7 @@ public class ZernioTests : IClassFixture<ZernioFactory>
         // a social network account in the same profile is not ChatBranch's business
         _f.Zernio.Accounts.Add(new
         {
-            _id = tiktok, platform = "tiktok", username = "kopi.tt", isActive = true, profileId = new { _id = pid, name = "Main" },
+            _id = tiktok, platform = "youtube", username = "kopi.tt", isActive = true, profileId = new { _id = pid, name = "Main" },
         });
         var c = await Admin();
         var res = await c.GetFromJsonAsync<JsonElement>("/api/social/accounts?entity=main&refresh=1");
@@ -507,7 +589,8 @@ public class ZernioTests : IClassFixture<ZernioFactory>
         await c.PostAsJsonAsync("/api/social/connect", new { platform = "messenger", entity = slug });
         Assert.Single(_f.Zernio.Of("CreateProfile"));
         // social networks and unknown platforms are refused before Zernio
-        foreach (var refused in new[] { "myspace", "googlebusiness", "tiktok", "twitter", "linkedin" })
+        // (TikTok is a messaging channel — its DMs — so it is a managed connection too: ZernioWhiteLabelTests)
+        foreach (var refused in new[] { "myspace", "googlebusiness", "youtube", "twitter", "linkedin" })
             Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync("/api/social/connect", new { platform = refused })).StatusCode);
         Assert.Equal(2, _f.Zernio.Of("ConnectUrl").Count);
     }

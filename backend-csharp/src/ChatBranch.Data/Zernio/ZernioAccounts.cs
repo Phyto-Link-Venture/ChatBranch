@@ -290,9 +290,10 @@ public sealed class ZernioAccounts
             ChatBranch.Domain.Channels.Instagram => "Instagram",
             ChatBranch.Domain.Channels.Telegram => "Telegram",
             ChatBranch.Domain.Channels.Sms => "SMS",
+            ChatBranch.Domain.Channels.TikTok => "TikTok",
             _ => channel,
         };
-        var who = channel is ChatBranch.Domain.Channels.Instagram or ChatBranch.Domain.Channels.Telegram && username.Length > 0
+        var who = channel is ChatBranch.Domain.Channels.Instagram or ChatBranch.Domain.Channels.Telegram or ChatBranch.Domain.Channels.TikTok && username.Length > 0
             ? "@" + username.TrimStart('@')
             : FirstNonEmpty(channel == ChatBranch.Domain.Channels.Facebook ? address : "", display, address, username, "account");
         var full = $"{who} ({label})";
