@@ -177,6 +177,8 @@ public class QueueCallPlacer
             return new CallAttempt(CallAttempt.Failed, reason);
 
         var entityId = CallEntity(job, contact);
+        if (Ai.PlanLimitRules.FeatureRefusal(_db, _scoping, entityId, Ai.PlanFeatures.VoiceCalls) is string notInPlan)
+            return new CallAttempt(CallAttempt.Failed, notInPlan);
         if (Ai.AiQuota.EntityBlock(_db, _scoping, entityId) is { } quota)
             return new CallAttempt(CallAttempt.Failed, Ai.AiQuota.Reason(quota));
         if (Ai.AiCreditGuard.EntityReason(_db, _scoping, entityId) is string credit)
@@ -224,6 +226,9 @@ public class QueueCallPlacer
         // the line may have become busy between the pre-check and now: wait, don't fail
         if (Busy(account)) return new CallAttempt(CallAttempt.Wait, $"{account.Name} is on a call", AccountId: account.Id);
 
+        if (Ai.PlanLimitRules.FeatureRefusal(_db, _scoping, thread?.EntityId ?? account.EntityId,
+                Ai.PlanFeatures.VoiceCalls) is string notInPlan)
+            return new CallAttempt(CallAttempt.Failed, notInPlan, AccountId: account.Id);
         // the AI usage quota of the conversation's outlet: at its cap no AI call is placed
         if (Ai.AiQuota.EntityBlock(_db, _scoping, thread?.EntityId ?? account.EntityId) is { } quota)
             return new CallAttempt(CallAttempt.Failed, Ai.AiQuota.Reason(quota), AccountId: account.Id);

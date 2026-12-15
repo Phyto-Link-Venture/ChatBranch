@@ -59,6 +59,11 @@ public class AiPriceBook
     /// billing currency (0 = no allowance). It is what replaces a hand-typed cap per
     /// user; an explicit cap in <c>ai_quotas</c> still wins.</summary>
     public double UserAllowance { get; set; }
+    /// <summary>What the plan lets a company use, as JSON (<c>PlanLimits</c> in
+    /// Data/Ai/PlanLimits.cs): channels (in total and per kind), staff logins,
+    /// branches, AI replies a month and the features it includes. "" = no limits
+    /// — a usage-priced plan, and every plan made before limits existed.</summary>
+    public string Limits { get; set; } = "";
     /// <summary>False = kept for history and for the months it billed, but not assignable.</summary>
     public bool IsActive { get; set; } = true;
     /// <summary>The organization default: what an entity with no plan of its own is priced by.</summary>

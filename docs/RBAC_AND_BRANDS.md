@@ -522,6 +522,8 @@ Admins keep the tenant-wide view. Tests: `QaScopeFixesTests`.
 | `/api/billing/ai` (billed amounts; cost and margin only with `billing.manage`) | `billing.view` | AI bill |
 | `/api/billing/ai/pdf` (the same bill as an A4 PDF download, `?month=&company=&lang=en\|ms\|zh`; same scope and visibility rules) | `billing.view` | AI bill → Download PDF |
 | `/api/billing/ai/quotas` (monthly AI caps + spend in the caller's scope; PUT needs the WRITE capability `billing.quotas.manage` (admins by default) or `billing.manage`: company caps are the billing manager's; admins set branch + user caps inside their scope, never their OWN cap (superadmin only) and never a cap a billing manager set (`set_by_manager`); caps are ≥ 0.01 or 0 = none) | `billing.view` or `billing.manage` | AI bill → Quotas |
+| `/api/billing/plan-limits` (every company with its plan limits, usage and per-company override; PUT `/api/billing/plan-limits/{entity}` sets or clears an override) | `billing.manage` | Settings → AI billing → Plan limits per company |
+| `/api/plan/usage` (the plan limits that apply to one entity and what is used; a bound caller only reads their own subtrees) | any of `billing.view`, `billing.manage`, `channels.view`, `users.manage`, `api_keys.manage` | Billing / Channels / Users plan card |
 
 **Any signed-in user may read** (the exemption list in `PermissionGatesTests`;
 everything here is the caller's own data or is gated row by row inside):

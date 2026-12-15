@@ -664,6 +664,10 @@ public static class WhatsAppSettingsEndpoints
             // a company admin links numbers for their own companies only
             if (ShellScope.CompanyLevelError(db, ctx.RequestServices.GetRequiredService<ScopingService>(), me, row.EntityId) is { } outside)
                 return outside;
+            // the plan of the company it joins: how many WhatsApp numbers / channels it may have
+            if (PlanLimitGuard.Channel(db, ctx.RequestServices.GetRequiredService<ScopingService>(), row.EntityId,
+                    Channels.WhatsApp) is { } overPlan)
+                return overPlan;
             if (WhatsAppProviders.IsBsp(provider)) ApplyBsp(row, body);
             if (ApplyDelivery(row, body) is IResult deliveryErr) return deliveryErr;
             ApplyPhoneNotifications(row, body);   // QR numbers: handed to the gateway when it pairs
@@ -781,6 +785,9 @@ public static class WhatsAppSettingsEndpoints
                 // by hand would attach a second copy of the Entity.
                 var newEntityId = await InboxEndpoints.EntityId(db, AsString(body, "entity"));
                 if (ShellScope.CompanyLevelError(db, sc, me, newEntityId) is { } outsideNew) return outsideNew;
+                if (row.EntityId != newEntityId
+                    && PlanLimitGuard.Channel(db, sc, newEntityId, row.Channel, row.Id) is { } overPlan)
+                    return overPlan;
                 entityChanged = row.EntityId != newEntityId;
                 row.EntityId = newEntityId;
             }

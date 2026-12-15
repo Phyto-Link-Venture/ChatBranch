@@ -210,7 +210,7 @@ public static class OAuthEndpoints
 
         // Allow / Deny. The person's session is the authorization — no password here.
         app.MapPost("/api/oauth/authorize/{request}", async (string request, JsonElement body,
-            HttpContext ctx, AppDbContext db, ClaimsPrincipal me) =>
+            HttpContext ctx, AppDbContext db, ScopingService sc, ClaimsPrincipal me) =>
         {
             if (ApiKeyAuth.IsApiKey(me))
                 return Error(403, "invalid_request", "Only a signed-in person can approve a connection.");
@@ -232,6 +232,8 @@ public static class OAuthEndpoints
                     allowed = false,
                 });
             }
+            // a plan that leaves API and MCP out (Starter) connects no AI app
+            if (PlanLimitGuard.Api(db, sc, me) is { } overPlan) return overPlan;
 
             var username = me.Identity?.Name ?? "";
             var profile = await db.Profiles.Include(p => p.User)

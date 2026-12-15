@@ -11,6 +11,7 @@
  */
 
 import { aiApi } from '@/lib/aiMonitor'
+import type { PlanLimits } from '@/lib/planLimits'
 
 export type PriceMode = 'markup' | 'flat' | 'unit'
 
@@ -28,6 +29,8 @@ export interface PricePlan {
   monthly_fee: number
   /** The monthly AI allowance each login this plan covers gets (0 = none). */
   user_allowance: number
+  /** What a company on this plan may use; null = no limits (billed by usage). */
+  limits: PlanLimits | null
   active: boolean
   is_default: boolean
   note: string
@@ -106,6 +109,8 @@ export interface PlanBody {
   unit_per_reply?: number
   monthly_fee?: number
   user_allowance?: number
+  /** null clears the limits (a usage plan); left out = unchanged. */
+  limits?: PlanLimits | null
   active?: boolean
   is_default?: boolean
   note?: string

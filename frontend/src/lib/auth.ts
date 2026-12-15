@@ -18,6 +18,7 @@
 import { API } from '@/lib/apiBase'
 import { readPolicy, type ChannelPolicy } from '@/lib/channelAccess'
 import { clearAssistantCache } from './assistantCache'
+import { announcePlanLimit, isPlanLimit } from './planLimitEvent'
 import { clearPlaygroundCache } from './playgroundCache'
 import type { MessageKey, TFunction } from '@/i18n'
 
@@ -320,6 +321,18 @@ export function authHeaders(): Record<string, string> {
  * stored session is stale — clear it and bounce to /login instead of letting
  * pages misreport the API as unreachable. Returns true when redirecting. */
 export function expireSessionOn401(res: Response): boolean {
+  // a plan limit (402 code plan_limit): the shell shows the upgrade prompt — every
+  // dashboard call already passes through here, so this is the one place to notice it
+  if (res.status === 402 && typeof window !== 'undefined') {
+    res
+      .clone()
+      .json()
+      .then((body: unknown) => {
+        if (isPlanLimit(body)) announcePlanLimit(body)
+      })
+      .catch(() => {})
+    return false
+  }
   if (res.status !== 401 || typeof window === 'undefined') return false
   if (!getAuth()) return false // never logged in — Shell's guard handles that
   clearAuth()

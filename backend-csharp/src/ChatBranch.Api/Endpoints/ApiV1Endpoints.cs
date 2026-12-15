@@ -475,7 +475,7 @@ public static class ApiV1Endpoints
         // MANAGE scope is narrower than the read scope — superadmin any tenant,
         // admin only their own, agents none (they 403 on the capability first).
         app.MapPost("/api/v1/entities", async (JsonElement body,
-            ClaimsPrincipal me, AppDbContext db) =>
+            ClaimsPrincipal me, AppDbContext db, ScopingService sc) =>
         {
             var role = me.FindFirstValue(ClaimTypes.Role) ?? "";
             if (!await AdminEndpoints.HasCapabilityAsync(db, role, "entities.manage"))
@@ -539,6 +539,9 @@ public static class ApiV1Endpoints
             if (await db.Entities.AnyAsync(e => e.TenantId == tenantPk && e.Slug == slug))
                 return V1Error("conflict", "Entity slug already exists in this tenant.", 409);
 
+            // the plan of the company it joins: how many branches it may have
+            if (parent != null && PlanLimitGuard.Branch(db, sc, parent.Id) is { } overPlan) return overPlan;
+
             var row = new Entity
             {
                 TenantId = tenantPk, Tenant = tenant, Name = name, Slug = slug,
@@ -556,7 +559,7 @@ public static class ApiV1Endpoints
         }).RequireAuthorization(AuthPolicies.Authenticated);
 
         app.MapMethods("/api/v1/entities/{id:int}", new[] { "PATCH" },
-            async (int id, JsonElement body, ClaimsPrincipal me, AppDbContext db) =>
+            async (int id, JsonElement body, ClaimsPrincipal me, AppDbContext db, ScopingService sc) =>
         {
             var role = me.FindFirstValue(ClaimTypes.Role) ?? "";
             if (!await AdminEndpoints.HasCapabilityAsync(db, role, "entities.manage"))
@@ -611,6 +614,10 @@ public static class ApiV1Endpoints
                     if (parent.TenantId != entity.TenantId)
                         return V1Error("bad_request",
                             "Parent and child must belong to the same tenant.", 400);
+                    // the plan of the tree it joins: the moved branch and everything under it
+                    if (entity.ParentId != parent.Id
+                        && PlanLimitGuard.Branch(db, sc, parent.Id, sc.EntitySubtreeIds(entity.Id).Count, entity.Id) is { } overPlan)
+                        return overPlan;
                     entity.ParentId = parent.Id;
                 }
                 changed.Add("parent");
@@ -753,6 +760,11 @@ public static class ApiV1Endpoints
             if (entityErr != null) return entityErr;
             var actorTenantId = TenantId(me);
             if (CreatorScopeError(db, me, actorRole, entities) is { } scopeErr) return scopeErr;
+            // the plan of each company the login joins: how many staff logins it may have
+            // (a superadmin never takes a seat)
+            if (role != Roles.SuperAdmin
+                && PlanLimitGuard.Staff(db, sc, entities.Select(e => e.Id), null) is { } overPlan)
+                return overPlan;
             List<int> channelIds = new();
             if (Has(body, "channel_account_ids"))
             {
@@ -1033,6 +1045,21 @@ public static class ApiV1Endpoints
                 }
                 else if (cp.ValueKind is not (JsonValueKind.Null or JsonValueKind.Number))
                     return V1Error("bad_request", "contact_id must be a contact id or null.", 400);
+            }
+
+            // the plan of each company the login ends up in: a login that newly takes a seat
+            // (bound to another company, reactivated, or no longer a customer login) must fit
+            {
+                var effRole = newRole ?? profile.Role;
+                var effActive = newActive ?? target.IsActive;
+                var effContact = setContact ? newContactId : profile.ContactId;
+                if (effRole != Roles.SuperAdmin && effActive && effContact == null
+                    && (newEntities != null || newActive != null || setContact || newRole != null))
+                {
+                    var effEntities = newEntities?.Select(e => e.Id).ToList()
+                                      ?? profile.Entities.Select(e => e.Id).ToList();
+                    if (PlanLimitGuard.Staff(db, sc, effEntities, target.Id) is { } overPlan) return overPlan;
+                }
             }
 
             var changed = new List<string>();

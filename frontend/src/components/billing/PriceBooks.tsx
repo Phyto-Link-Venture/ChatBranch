@@ -37,6 +37,7 @@ import {
   usageAmount,
 } from '@/lib/priceBooks'
 import { useFormat, useT } from '@/i18n'
+import { PlanLimitsFields, limitsSummary } from '@/components/plan/PlanLimitsFields'
 
 const fieldCls =
   'w-full rounded-lg border border-line-strong bg-card px-3 py-2 text-[13px] text-text-primary outline-none transition-colors placeholder:text-text-faint focus:border-brand-400'
@@ -69,6 +70,7 @@ const emptyDraft = (): PlanDraft => ({
   unit_per_reply: 0,
   monthly_fee: 0,
   user_allowance: 0,
+  limits: null,
   active: true,
   is_default: false,
   note: '',
@@ -84,6 +86,7 @@ const draftOf = (p: PricePlan): PlanDraft => ({
   unit_per_reply: p.unit_per_reply,
   monthly_fee: p.monthly_fee,
   user_allowance: p.user_allowance,
+  limits: p.limits ?? null,
   active: p.active,
   is_default: p.is_default,
   note: p.note,
@@ -304,6 +307,7 @@ export function PriceBooks() {
               >
                 <span className="font-semibold text-text-high">{p.label}</span>
                 <span className="text-text-mid">{p.summary}</span>
+                <span className="text-[12px] text-text-muted">{limitsSummary(p.limits, t, (n) => f.number(n))}</span>
                 {p.is_default && (
                   <span className="rounded bg-fill-subtle px-1.5 py-0.5 text-[11px] font-semibold text-text-mid">
                     {t('billing.plans.defaultBadge')}
@@ -648,6 +652,8 @@ export function PriceBooks() {
                 <span className="mt-1 block text-[11.5px] text-text-muted">{t('billing.plans.userAllowanceHelp')}</span>
               </label>
             </div>
+
+            <PlanLimitsFields value={draft.limits ?? null} onChange={(limits) => setDraft({ ...draft, limits })} />
 
             <label className="flex items-center gap-2 text-[12.5px] text-text-mid">
               <input

@@ -70,6 +70,9 @@ public static class WidgetAdminEndpoints
             };
             if (ShellScope.CompanyLevelError(db, ctx.RequestServices.GetRequiredService<ScopingService>(), me, row.EntityId) is { } outside)
                 return outside;
+            if (PlanLimitGuard.Channel(db, ctx.RequestServices.GetRequiredService<ScopingService>(), row.EntityId,
+                    Channels.Website) is { } overPlan)
+                return overPlan;
             if (InboxSettings.Apply(db, row, InboxRaw(body, InboxSettings.TeamKey),
                     InboxRaw(body, InboxSettings.AiDefaultKey),
                     InboxRaw(body, InboxSettings.ReviewModeKey)) is string inboxErr)
@@ -113,6 +116,9 @@ public static class WidgetAdminEndpoints
             {
                 var newEntity = await InboxEndpoints.EntityId(db, Str(body, "entity"));
                 if (ShellScope.CompanyLevelError(db, scope, me, newEntity) is { } outsideNew) return outsideNew;
+                if (newEntity != row.EntityId
+                    && PlanLimitGuard.Channel(db, scope, newEntity, Channels.Website, row.Id) is { } overPlan)
+                    return overPlan;
                 row.EntityId = newEntity;
             }
 

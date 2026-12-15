@@ -345,6 +345,36 @@ public static class BindingsEndpoints
                                         statusCode: 400);
             }
 
+            // ---- plan limits: a binding that ADDS a seat or a channel to a company on a plan
+            if (add.Count > 0 && kind is "user-entities" or "entity-users" or "entity-accounts")
+            {
+                var limits = ChatBranch.Data.Ai.PlanLimitRules.Context.For(db, sc);
+                if (limits.Any)
+                {
+                    ChatBranch.Data.Ai.PlanLimitBreach? breach = null;
+                    if (kind == "user-entities")
+                        breach = ChatBranch.Data.Ai.PlanLimitRules.StaffBreach(limits, add, target);
+                    else if (kind == "entity-users")
+                    {
+                        // only users who are active staff count (a customer login never takes a seat)
+                        var staff = await db.Profiles.AsNoTracking()
+                            .Where(p => add.Contains(p.UserId) && p.ContactId == null && p.User != null && p.User.IsActive)
+                            .Select(p => p.UserId).ToListAsync();
+                        breach = ChatBranch.Data.Ai.PlanLimitRules.StaffBreach(limits, new[] { target },
+                            staff.Select(u => (int?)u).ToList());
+                    }
+                    else
+                    {
+                        var moving = await db.ChannelAccounts.AsNoTracking()
+                            .Where(a => add.Contains(a.Id) && a.EntityId != target)
+                            .Select(a => new { a.Channel, a.Id }).ToListAsync();
+                        breach = ChatBranch.Data.Ai.PlanLimitRules.ChannelBreach(limits, target,
+                            moving.Select(m => (m.Channel, (int?)m.Id)).ToList());
+                    }
+                    if (breach != null) return PlanLimitGuard.Refuse(db, breach);
+                }
+            }
+
             var (added, removed) = await ApplyAsync(db, sc, kind, target, add, remove,
                                                     me.Identity?.Name ?? "system");
             db.AuditLogs.Add(new AuditLog

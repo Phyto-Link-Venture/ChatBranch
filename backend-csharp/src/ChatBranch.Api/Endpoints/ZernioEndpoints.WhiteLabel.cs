@@ -318,6 +318,7 @@ public static partial class ZernioEndpoints
             return ("", "", null, Results.Json(new { detail = "Unknown connection profile." }, statusCode: 404));
         if (ShellScope.CompanyLevelError(db, sc, me, profile.EntityId) is { } e) return ("", "", null, e);
         if (ShellScope.ConnectError(db, me, "facebook", Providers.Zernio) is { } notAllowed) return ("", "", null, notAllowed);
+        if (PlanLimitGuard.Channel(db, sc, profile.EntityId, Channels.Facebook) is { } overPlan) return ("", "", null, overPlan);
         return (profileId, token, profile.EntityId, null);
     }
 

@@ -398,6 +398,11 @@ public static partial class ZernioEndpoints
                 return waNotAllowed;
             if (wantsSms && ShellScope.ConnectError(db, me, "sms", Providers.Zernio) is { } smsNotAllowed)
                 return smsNotAllowed;
+            // the plan of the company it joins — checked before a number is bought
+            if (connectWhatsapp && PlanLimitGuard.Channel(db, sc, entityId, Channels.WhatsApp) is { } waOverPlan)
+                return waOverPlan;
+            if (wantsSms && PlanLimitGuard.Channel(db, sc, entityId, Channels.Sms) is { } smsOverPlan)
+                return smsOverPlan;
             var areaCode = (Str(body, "area_code") ?? "").Trim();
             var exact = (Str(body, "phone_number") ?? "").Trim();
 

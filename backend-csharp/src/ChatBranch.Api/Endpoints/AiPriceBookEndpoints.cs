@@ -51,7 +51,8 @@ public static class AiPriceBookEndpoints
         "A plan is priced one of three ways: markup (percent over what the provider charged), flat (a fixed "
         + "amount per company per month, usage or no usage) or unit (a price per 1,000 tokens and/or per AI "
         + "reply, quoted in the billing currency). Each plan may also carry a monthly fee and the monthly AI "
-        + "allowance it grants EACH login it covers. What governs one entity: its company's explicit override "
+        + "allowance it grants EACH login it covers, and LIMITS (channels, staff logins, branches, AI replies a month, "
+        + "features) — a plan without limits is billed by usage with nothing capped. What governs one entity: its company's explicit override "
         + "first (field by field), then the plan assigned to it or to its nearest parent, then the organization "
         + "default plan, then the plain default markup and fee. Changes apply to this month and later; months "
         + "already billed keep the plan that billed them.";
@@ -169,7 +170,7 @@ public static class AiPriceBookEndpoints
             ClaimsPrincipal me) =>
         {
             if (body.ValueKind != JsonValueKind.Object)
-                return Bad("Send a plan: {label, mode: markup|flat|unit, markup_pct | flat_amount | unit_per_1k_tokens / unit_per_reply, monthly_fee, user_allowance}.");
+                return Bad("Send a plan: {label, mode: markup|flat|unit, markup_pct | flat_amount | unit_per_1k_tokens / unit_per_reply, monthly_fee, user_allowance, limits?}.");
             var label = Str(body, "label").Trim();
             var slug = AiPriceBooks.NormalizeSlug(Str(body, "slug").Length > 0 ? Str(body, "slug") : label);
             if (slug.Length < 2) return Bad("A plan needs a key or a name of at least 2 usable characters.");
@@ -193,6 +194,17 @@ public static class AiPriceBookEndpoints
             plan.UserAllowance = Num(body, "user_allowance") ?? plan.UserAllowance;
             plan.IsActive = Bool(body, "active") ?? plan.IsActive;
             plan.Note = Str(body, "note") is { Length: > 0 } note ? note.Trim() : plan.Note;
+            // what the plan lets a company use; null / {} = no limits (a usage plan)
+            var limitsBefore = plan.Limits;
+            if (body.TryGetProperty("limits", out var limitsJson))
+            {
+                if (!PlanLimits.TryRead(limitsJson, out var limits, out var limitsErr))
+                {
+                    db.ChangeTracker.Clear();
+                    return Bad(limitsErr ?? "limits are not valid.");
+                }
+                plan.Limits = limits?.ToJson() ?? "";
+            }
             plan.UpdatedAt = now;
             if (AiPriceBooks.Validate(plan) is string bad)
             {
@@ -221,6 +233,10 @@ public static class AiPriceBookEndpoints
 
             // the month's terms snapshot: this plan bills from THIS month on
             var next = AiPriceBooks.SyncTerms(db, sc);
+            if (existing != null && limitsBefore != plan.Limits)
+                ChatBranch.Data.Audit.AuditTrail.Write(db, "billing.plan.limits", plan.Slug,
+                    $"Limits of plan '{plan.Label}': {PlanLimits.Parse(limitsBefore)?.Describe() ?? "no limits"} → "
+                    + $"{PlanLimits.Parse(plan.Limits)?.Describe() ?? "no limits"}");
             ChatBranch.Data.Audit.AuditTrail.Write(db, "billing.pricebook", plan.Slug,
                 $"{(existing == null ? "Added" : "Changed")} plan '{plan.Label}': {AiPriceBooks.Describe(plan)}"
                 + (plan.IsDefault ? " (organization default)" : "")
@@ -265,9 +281,11 @@ public static class AiPriceBookEndpoints
             markup_pct = p.MarkupPct, flat_amount = p.FlatAmount,
             unit_per_1k_tokens = p.UnitPer1kTokens, unit_per_reply = p.UnitPerReply,
             monthly_fee = p.MonthlyFee, user_allowance = p.UserAllowance,
+            limits = PlanLimits.Parse(p.Limits) is { } l ? PlanLimitRules.LimitsPayload(l) : null,
+            limits_summary = PlanLimits.Parse(p.Limits)?.Describe(),
             active = p.IsActive, is_default = p.IsDefault, note = p.Note,
             entities,
-            summary = AiPriceBooks.Describe(p),
+            summary = AiPriceBooks.Describe(p, includeLimits: false),
             // the plan as THIS month bills it (a change applies to the current month on)
             in_terms = inTerms != null
                        && JsonSerializer.Serialize(inTerms) == JsonSerializer.Serialize(PricePlan.From(p)),

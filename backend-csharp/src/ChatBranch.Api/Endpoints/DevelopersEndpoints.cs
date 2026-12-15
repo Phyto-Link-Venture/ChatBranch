@@ -56,7 +56,8 @@ public static class DevelopersEndpoints
             });
         }).RequireAuthorization(AuthPolicies.Authenticated);
 
-        app.MapPost("/api/developers/keys", async (JsonElement body, AppDbContext db, ClaimsPrincipal me) =>
+        app.MapPost("/api/developers/keys", async (JsonElement body, AppDbContext db, ScopingService sc,
+            ClaimsPrincipal me) =>
         {
             if (ApiKeyAuth.IsApiKey(me))
                 return Results.Json(new { detail = "An API key cannot create other keys — sign in to the dashboard." },
@@ -67,6 +68,8 @@ public static class DevelopersEndpoints
                     statusCode: 403);
             if (await Caller.UserIdAsync(db, me) is not int uid)
                 return Results.Json(new { detail = "No user behind this session." }, statusCode: 400);
+            // a plan that leaves API and MCP out (Starter) mints no keys
+            if (PlanLimitGuard.Api(db, sc, me) is { } overPlan) return overPlan;
 
             var name = Str(body, "name")?.Trim() ?? "";
             if (name.Length is 0 or > 80)

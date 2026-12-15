@@ -278,6 +278,7 @@ app.UseAuthentication();
 app.UseRateLimiter(); // per-IP / per-session limits, stricter for sign-in, the widget, public links (Security/RateLimiting)
 app.UseSessionGate(); // a session that must change a seeded password / set up 2FA reaches only those routes
 app.UseKeyScopes(); // a scoped API key narrows every capability check below
+app.UsePlanApiGate(); // a key whose owner's plan leaves API / MCP out is refused (Endpoints/PlanLimitGuard)
 app.UseCompanyAdminScope(); // a company admin never holds the organization-level capabilities
 app.UseEntitySelection(); // ?entity=a,b — the dashboard's multi-select entity filter
 app.UseMediaStreamLinks(); // signed media links in message payloads (the session user)
@@ -307,6 +308,7 @@ app.MapAiCreditTopupEndpoints();
 app.MapUpdatesEndpoints();
 app.MapAiCreditMeteringEndpoints();
 app.MapAiPriceBookEndpoints();
+app.MapPlanLimitEndpoints();
 app.MapIntegrationsEndpoints();
 app.MapNotificationEndpoints();
 // notifications on a device, when ChatBranch is not open

@@ -250,6 +250,7 @@ public static class WahaEndpoints
             CreatedAt = DateTime.UtcNow,
         };
         if (ShellScope.CompanyLevelError(db, sc, me, row.EntityId) is { } outside) return outside;
+        if (PlanLimitGuard.Channel(db, sc, row.EntityId, Channels.WhatsApp) is { } overPlan) return overPlan;
         if (ApplyConnection(row, body, out _) is { } err) return err;
         if (InboxSettings.Apply(db, row, Str(body, InboxSettings.TeamKey), Str(body, InboxSettings.AiDefaultKey),
                 Str(body, InboxSettings.ReviewModeKey), Str(body, InboxSettings.KeepRecalledKey)) is string inboxErr)

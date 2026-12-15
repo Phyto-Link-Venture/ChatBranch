@@ -107,6 +107,7 @@ public static class FlowsEndpoints
             var plan = new List<(WorkflowDto Dto, string FlowId, Workflow? Row, List<int> Target)>();
             var keep = new HashSet<string>();
             var entityIds = new Dictionary<string, int?>(StringComparer.OrdinalIgnoreCase);
+            ChatBranch.Data.Ai.PlanLimitRules.Context? limitCtx = null;
             foreach (var w in body.Workflows)
             {
                 // the builder's string id travels as flowId (older builds sent it as id)
@@ -140,6 +141,16 @@ public static class FlowsEndpoints
                     && (!MayWriteAll(Current(row)) || !MayWriteAll(target)))
                     return Results.Json(new { detail = OutsideScope(w.Name, MayWriteAll(Current(row)) ? target : Current(row)) },
                         statusCode: 403);
+                // a plan that leaves journeys out: one can be built and kept, never set live
+                // for an entity on that plan (an organization-wide journey is the operator's own)
+                var goesLive = w.Active && (row == null || !row.Active || !Current(row).ToHashSet().SetEquals(target));
+                if (goesLive && target.Count > 0)
+                {
+                    limitCtx ??= ChatBranch.Data.Ai.PlanLimitRules.Context.For(db, sc);
+                    if (limitCtx.Any && ChatBranch.Data.Ai.PlanLimitRules.FeatureBreach(limitCtx, target,
+                            ChatBranch.Data.Ai.PlanFeatures.Journeys) is { } overPlan)
+                        return PlanLimitGuard.Refuse(db, overPlan);
+                }
                 plan.Add((w, flowId, row, target));
             }
 
@@ -360,6 +371,16 @@ public static class FlowsEndpoints
             if (await Denied(db, me, "flows.manage") is IResult no) return no;
             var wf = await FindWorkflowAsync(db, sc, me, flowId, entity);
             if (wf == null) return Results.Json(new { detail = "No such flow." }, statusCode: 404);
+            // a plan that leaves journeys out never starts one by hand either
+            {
+                var runsFor = LibraryEntities.Load(db, new[] { wf }).TryGetValue(wf.Id, out var refs) && refs.Count > 0
+                    ? refs.Select(x => x.Id).ToList()
+                    : wf.EntityId is int e ? new List<int> { e } : new List<int>();
+                var limitCtx = ChatBranch.Data.Ai.PlanLimitRules.Context.For(db, sc);
+                if (runsFor.Count > 0 && limitCtx.Any && ChatBranch.Data.Ai.PlanLimitRules.FeatureBreach(limitCtx,
+                        runsFor, ChatBranch.Data.Ai.PlanFeatures.Journeys) is { } overPlan)
+                    return PlanLimitGuard.Refuse(db, overPlan);
+            }
             var ids = (body.ContactIds ?? new()).Distinct().Take(500).ToList();
             if (ids.Count == 0) return Results.Json(new { detail = "Pick at least one contact." }, statusCode: 400);
             // only contacts the caller may see
