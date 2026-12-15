@@ -249,6 +249,8 @@ public static class MessagingEndpoints
     // dashboard crawl, on phones above all.
     private const int PageDefault = 50;
     private const int PageMax = 500;
+    // private notes a page may carry beyond its real messages (a chat that is nearly all notes)
+    internal const int NotesPerPageMax = 500;
 
     /// <summary>
     /// The newest <paramref name="limit"/> messages, or with <paramref name="before"/>
@@ -266,12 +268,23 @@ public static class MessagingEndpoints
                 ? q.Where(m => m.CreatedAt < c || (m.CreatedAt == c && m.Id < b))
                 : q.Where(m => m.Id < b);
         }
-        // take one extra to learn whether an older page exists, then back to chronological
-        var newest = q.OrderByDescending(m => m.CreatedAt).ThenByDescending(m => m.Id).Take(take + 1).ToList();
-        var hasMore = newest.Count > take;
-        var page = newest.Take(take).ToList();
-        page.Reverse();
-        return new MessagePage(page, hasMore);
+        // Only real messages count toward the page: private notes in the same span ride
+        // along, so a chat full of notes still shows `take` messages a page. Take one
+        // extra to learn whether an older page exists, then back to chronological.
+        var real = q.Where(m => !m.Private).OrderByDescending(m => m.CreatedAt).ThenByDescending(m => m.Id)
+            .Select(m => new { m.Id, m.CreatedAt }).Take(take + 1).ToList();
+        var hasMore = real.Count > take;
+        var span = q;
+        if (hasMore)
+        {
+            var edge = real[take - 1];
+            span = q.Where(m => m.CreatedAt > edge.CreatedAt || (m.CreatedAt == edge.CreatedAt && m.Id >= edge.Id));
+        }
+        var cap = take + NotesPerPageMax;
+        var newest = span.OrderByDescending(m => m.CreatedAt).ThenByDescending(m => m.Id).Take(cap + 1).ToList();
+        if (newest.Count > cap) { hasMore = true; newest = newest.Take(cap).ToList(); }
+        newest.Reverse();
+        return new MessagePage(newest, hasMore);
     }
 
     /// <summary>The inbox's read rule for one conversation (entity scope; unassigned = everyone's).</summary>

@@ -60,4 +60,36 @@ public class MessagingThreadPagingTests : IClassFixture<ApiFactory>
         Assert.Equal(new[] { "m1" }, Texts(p3));
         Assert.False(p3.GetProperty("has_more").GetBoolean());
     }
+
+    // Private notes ride along with the page but never count toward it, so a chat
+    // full of notes still shows a full page of real messages (both thread routes).
+    [Theory]
+    [InlineData("telegram", "tg-paging-notes")]
+    [InlineData("whatsapp", "60129990001")]
+    public async Task Private_notes_do_not_use_up_a_page(string channel, string key)
+    {
+        var c = await Authed();
+        async Task Msg(string t) => (await c.PostAsJsonAsync("/api/whatsapp/simulate", new { channel, key, text = t }))
+            .EnsureSuccessStatusCode();
+        async Task Note(string t) => (await c.PostAsJsonAsync($"/api/messaging/threads/{channel}/{key}/note", new { text = t }))
+            .EnsureSuccessStatusCode();
+        await Msg("m0"); await Note("n0");
+        await Msg("m1"); await Msg("m2"); await Note("n1"); await Msg("m3");
+        await Note("n2"); await Note("n3"); await Note("n4"); await Msg("m4"); await Note("n5");
+        var url = channel == "whatsapp" ? $"/api/whatsapp/threads/{key}" : $"/api/messaging/threads/{channel}/{key}";
+
+        // the newest 2 REAL messages, with every note in their span
+        var p1 = await c.GetFromJsonAsync<JsonElement>($"{url}?limit=2");
+        Assert.Equal(new[] { "m3", "n2", "n3", "n4", "m4", "n5" }, Texts(p1));
+        Assert.True(p1.GetProperty("has_more").GetBoolean());
+
+        var p2 = await c.GetFromJsonAsync<JsonElement>($"{url}?limit=2&before={OldestPk(p1)}");
+        Assert.Equal(new[] { "m1", "m2", "n1" }, Texts(p2));
+        Assert.True(p2.GetProperty("has_more").GetBoolean());
+
+        // the last page: the remaining real message and its note, nothing older
+        var p3 = await c.GetFromJsonAsync<JsonElement>($"{url}?limit=2&before={OldestPk(p2)}");
+        Assert.Equal(new[] { "m0", "n0" }, Texts(p3));
+        Assert.False(p3.GetProperty("has_more").GetBoolean());
+    }
 }
