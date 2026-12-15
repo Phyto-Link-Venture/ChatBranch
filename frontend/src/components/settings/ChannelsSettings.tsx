@@ -41,6 +41,7 @@ import {
 } from '@/components/channels/InboxSetupDrawer'
 import { ChannelsAdvanced } from '@/components/channels/ChannelsAdvanced'
 import { WhatsAppConnectResult } from '@/components/channels/WhatsAppConnectResult'
+import { ManagedPagePicker } from '@/components/channels/ManagedPagePicker'
 import { ManagedAccountCard, ManagedDisconnectModal, useManagedAccounts } from '@/components/channels/ManagedAccountCard'
 import { ChannelTileGrid } from '@/components/channels/ChannelPicker'
 import { CapChip, HealthDot, MethodBadge, OutletChip, cardBtn } from '@/components/channels/parts'
@@ -328,6 +329,8 @@ export function ChannelsSettings() {
     const q = new URLSearchParams(window.location.search)
     const z = q.get('zernio')
     if (!z) return
+    // a headless Messenger connect still has its Page to pick: ManagedPagePicker says when it's done
+    if (z === 'connected' && q.get('step') === 'select_page') return
     if (z === 'connected') setPageMsg(tRef.current('managed.accounts.connectedNotice'))
     else setPageError(tRef.current('managed.accounts.connectFailed', { reason: q.get('error') || z }))
     q.delete('zernio')
@@ -452,6 +455,8 @@ export function ChannelsSettings() {
       <div className="flex flex-col gap-9 pb-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         {/* a managed WhatsApp signup coming back (?zernio=connected | error) */}
         <WhatsAppConnectResult />
+        {/* a white-label (headless) Messenger connect coming back to pick its Page here */}
+        <ManagedPagePicker onConnected={reload} />
         {pageMsg && (
           <div role="status" className="flex items-center gap-1.5 text-[12.5px] font-semibold" style={{ color: 'var(--green-ink)' }}>
             <CheckCircle size={13} aria-hidden /> {pageMsg}

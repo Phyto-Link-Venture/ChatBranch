@@ -1,6 +1,7 @@
 import { AppKeysSettings } from '@/components/settings/AppKeysSettings'
 import { ProviderKeysSettings } from '@/components/settings/ProviderKeysSettings'
 import { ZernioCard } from '@/components/settings/ZernioCard'
+import { ZernioWhiteLabelCard } from '@/components/settings/ZernioWhiteLabelCard'
 
 /**
  * System-level credentials, super-admin only: the WhatsApp webhook verify
@@ -21,6 +22,9 @@ export default function AppKeysSettingsPage() {
       <div className="border-t border-line" />
       <div id="managed-connections" className="scroll-mt-4">
         <ZernioCard />
+      </div>
+      <div id="white-label-connect" className="scroll-mt-4">
+        <ZernioWhiteLabelCard />
       </div>
     </div>
   )

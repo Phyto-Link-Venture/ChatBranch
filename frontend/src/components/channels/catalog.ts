@@ -166,7 +166,7 @@ export const CHANNELS: ChannelDef[] = [
     brand: 'TikTok',
     blurb: blurb('tiktok'),
     group: 'messaging',
-    methods: [{ id: 'tiktok_direct', kind: 'tiktok', ...m('tiktokDirect'), badge: BADGE.direct }],
+    methods: [{ id: 'tiktok_direct', kind: 'tiktok', ...m('tiktokDirect'), badge: BADGE.direct }, zernioInbox('tiktok')],
   },
 
   // SMS, email & voice

@@ -39,6 +39,29 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.8.0',
+    date: '2026-12-15',
+    title: { en: 'Connect accounts under your own brand', ms: 'Sambungkan akaun di bawah jenama anda sendiri', zh: '以您自己的品牌连接账号' },
+    changes: [
+      {
+        kind: 'new',
+        text: {
+          en: 'White-label connect: when your customers connect Instagram, Messenger or TikTok, they can see only your brand. Turn it on in Settings → App & provider keys. You can also use your own connect domain and your own Meta or TikTok app.',
+          ms: 'Sambungan berlabel putih: apabila pelanggan anda menyambungkan Instagram, Messenger atau TikTok, mereka hanya melihat jenama anda. Hidupkannya dalam Tetapan → Kunci apl & penyedia. Anda juga boleh menggunakan domain sambungan dan apl Meta atau TikTok anda sendiri.',
+          zh: '白标连接：客户连接 Instagram、Messenger 或 TikTok 时，只会看到您的品牌。请在「设置 → 应用与服务商密钥」中开启。您也可以使用自己的连接域名，以及自己的 Meta 或 TikTok 应用。',
+        },
+      },
+      {
+        kind: 'new',
+        text: {
+          en: 'TikTok direct messages can now be connected as a managed connection, and they arrive in Chats like any other inbox. TikTok lets a business reply only, within 48 hours.',
+          ms: 'Mesej terus TikTok kini boleh disambungkan sebagai sambungan terurus, dan ia masuk ke Sembang seperti peti masuk lain. TikTok hanya membenarkan perniagaan membalas, dalam masa 48 jam.',
+          zh: 'TikTok 私信现在可以作为托管连接接入，并像其他收件箱一样进入聊天。TikTok 只允许商家在 48 小时内回复。',
+        },
+      },
+    ],
+  },
+  {
     version: '1.7.0',
     date: '2026-12-14',
     title: { en: 'A new app icon', ms: 'Ikon aplikasi baharu', zh: '全新的应用图标' },

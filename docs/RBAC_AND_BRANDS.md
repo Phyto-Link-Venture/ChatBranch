@@ -312,6 +312,8 @@ refused; an organization-wide one follows `OrgWideAction`). Notable gates:
 | Marketplace shops — sync them into inboxes, fetch their chats now (`POST /api/commerce/shops/sync`, `POST /api/commerce/poll`) | `channels.manage` |
 | Managed connections through Zernio — the deployment's key (`POST /api/whatsapp/settings {zernio_api_key}`), `POST /api/zernio/test`, `POST /api/zernio/webhook/register` | `app_keys.manage` (superadmin by default), organization level only |
 | Managed messaging accounts — connect (`POST /api/social/connect`), move to an outlet, pick the Messenger Page, disconnect (`/api/social/accounts/*`), phone numbers | `channels.manage`, the entity in the caller's scope |
+| White-label connect — headless on/off, brand, connect subdomain, own platform apps (`/api/social/white-label*`) | `app_keys.manage`, unbound callers only (org-wide, like the connection key) |
+| A headless Messenger connect's own Page picker (`POST /api/social/connect/facebook/pages\|select`) | `channels.manage`, the connection profile's entity in the caller's scope |
 | Add a contact (`POST /api/v1/contacts`, the Contacts page) | `contacts.manage` (admins by default; any role granted it), new contacts linked inside the caller's scope |
 | Contact access requests (`/api/contacts/access-requests`) — a hidden-clash 409 (the phone/email belongs to a contact of another branch of the caller's company) carries an opaque `request_token` | ask / list own / cancel own: `contacts.manage` or `chats.send`, the target entity in the caller's scope, the token issued to the caller (30 min); approve / deny: `contacts.manage` AND superadmin, an organization-wide admin of the contact's tenant, or a company admin whose scope holds the target entity AND one of the contact's current entities (403 otherwise). The requester sees nothing about the contact until approved |
 | Activity log (`/api/audit*`) | `activity.view` |
@@ -502,6 +504,7 @@ Admins keep the tenant-wide view. Tests: `QaScopeFixesTests`.
 | `/api/commerce/status` (the marketplace seller bridge: attached? which shops?) | `channels.view` | Channels |
 | `/api/zernio/status` (Zernio key masked, webhook, entity → profile map) | `app_keys.manage` | Settings → Integrations |
 | `/api/social/accounts` (managed messaging accounts of the picked entities) | `channels.view` | Channels |
+| `/api/social/white-label` (white-label connect: headless, brand, connect subdomain, own platform apps) | `app_keys.manage` | Settings → App & provider keys |
 | `/api/whatsapp/settings` (carries the webhook verify token) | `channels.view`, `app_keys.manage` | Channels (Meta webhook rows), App & provider keys |
 | `/api/whatsapp/assignments`, `/routing-rules` | `account_assignment.manage` | Account assignment |
 | `/api/whatsapp/recovery` (the down-number alarm) | `account_assignment.manage`, `analytics.view` | Account assignment, Dashboard health card |

@@ -28,13 +28,14 @@ public static class ZernioKeys
 
     /// <summary>The platforms the Connect buttons may name (GET /v1/connect/{platform}) — messaging only.</summary>
     public static readonly HashSet<string> ConnectPlatforms = new(StringComparer.OrdinalIgnoreCase)
-        { "whatsapp", "facebook", "instagram", "telegram" };
+        { "whatsapp", "facebook", "instagram", "telegram", "tiktok" };
 
     public static string PlatformLabel(string platform) => platform.ToLowerInvariant() switch
     {
         "instagram" => "Instagram",
         "facebook" => "Messenger",
         "telegram" => "Telegram",
+        "tiktok" => "TikTok",
         "whatsapp" => "WhatsApp",
         "sms" => "SMS",
         _ => platform,

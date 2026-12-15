@@ -558,7 +558,7 @@ conversation route.
 | `views_delete` | Delete a saved view | write · **destructive** | signed in |
 | `views_reorder` | Reorder saved views | write | signed in |
 
-#### channels (35)
+#### channels (43)
 
 | Tool | What it does | Kind | Needs |
 |---|---|---|---|
@@ -597,6 +597,14 @@ conversation route.
 | `social_assign_account` | Assign a managed messaging account to an outlet | write · open-world | `channels.manage` |
 | `social_select_page` | Choose the Facebook Page for the inbox | write · open-world | `channels.manage` |
 | `social_disconnect_account` | Disconnect a managed messaging account | write · **destructive** · open-world | `channels.manage` |
+| `social_get_white_label` | Read the white-label connect settings | read | `app_keys.manage` |
+| `social_set_white_label` | Change the white-label connect settings | write · open-world | `app_keys.manage` |
+| `social_add_connect_domain` | Add the connect subdomain | write · open-world | `app_keys.manage` |
+| `social_verify_connect_domain` | Check the connect subdomain's DNS records | write · open-world | `app_keys.manage` |
+| `social_remove_connect_domain` | Stop using the connect subdomain | write · **destructive** · open-world | `app_keys.manage` |
+| `social_remove_own_app` | Stop using the deployment's own platform app | write · **destructive** · open-world | `app_keys.manage` |
+| `social_list_connect_pages` | List the Facebook Pages of a headless Messenger sign-in | write | `channels.manage` |
+| `social_connect_facebook_page` | Connect the chosen Facebook Page | write · open-world | `channels.manage` |
 
 #### integrations (11)
 
@@ -677,6 +685,7 @@ conversation route.
 | `GET /api/zernio/status` | credential settings page (masked secrets + webhook verify tokens) — no operator task needs it from an AI |
 | `POST /api/zernio/test` | tests the deployment's Zernio API key (Settings → Integrations) — a credential check a person runs after saving the key |
 | `POST /api/zernio/webhook/register` | credential write: it stores provider/app secrets (tokens, passwords, API keys) — a person enters those in the dashboard; tools never carry secrets (it generates and stores the Zernio webhook signing secret) |
+| `POST /api/social/white-label/apps` | credential write: it stores provider/app secrets (tokens, passwords, API keys) — a person enters those in the dashboard; tools never carry secrets (a platform app's client secret, sent once to the connection service — typed by a person, never by an assistant) |
 | `POST /api/social/connect/whatsapp` | credential write: it stores provider/app secrets (tokens, passwords, API keys) — a person enters those in the dashboard; tools never carry secrets (a business's own Meta System User token for a managed WhatsApp connection — typed by a person, never by an assistant) |
 | `POST /api/social/phone-numbers/purchase` | spends the owner's money: buying a number starts a recurring monthly charge on their bill. A person decides that in the dashboard with the price in front of them (social_list_phone_numbers quotes it) |
 | `DELETE /api/social/phone-numbers/{id}` | irreversible: releasing a number returns it to the carrier pool and it cannot be taken back (any inbox on it stops working). A person confirms it in the dashboard by typing the number out |

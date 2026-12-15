@@ -52,6 +52,8 @@ public static class ZernioNative
         "instagram" => ChannelIds.Instagram,
         "telegram" => ChannelIds.Telegram,
         "sms" => ChannelIds.Sms,
+        // TikTok DMs (Business accounts outside the EEA, Switzerland and the UK; reply-only, 48 h)
+        "tiktok" => ChannelIds.TikTok,
         _ => null,
     };
 
@@ -61,7 +63,7 @@ public static class ZernioNative
         _ => channel,
     };
 
-    public static readonly string[] Platforms = { "whatsapp", "facebook", "instagram", "telegram", "sms" };
+    public static readonly string[] Platforms = { "whatsapp", "facebook", "instagram", "telegram", "sms", "tiktok" };
 
     /// <summary>A native-channel inbox carried by Zernio.</summary>
     public static bool Is(ChannelAccount? a) => a != null && a.Provider == Providers.Zernio;
@@ -80,6 +82,7 @@ public static class ZernioNative
         ChannelIds.Instagram => "Instagram (managed connection)",
         ChannelIds.Telegram => "Telegram (managed connection)",
         ChannelIds.Sms => "SMS (managed connection)",
+        ChannelIds.TikTok => "TikTok (managed connection)",
         _ => MethodLabel,
     };
 
@@ -150,7 +153,7 @@ public static class ZernioNative
                 return FirstNonEmpty(ZernioJson.Str(sender, "id"), participant);
             }
             default:
-                // Messenger / Instagram: platformConversationId IS the PSID / IGSID
+                // Messenger / Instagram / TikTok: platformConversationId IS the PSID / IGSID / TikTok conversation
                 return FirstNonEmpty(platformConv, ZernioJson.Str(sender, "id"), participant);
         }
     }
