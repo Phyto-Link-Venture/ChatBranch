@@ -1256,7 +1256,10 @@ public static class VoiceMessagingEndpoints
                 return Results.Json(new { detail = "Account not found." }, statusCode: 404);
             if (ShellScope.CompanyLevelError(db, ctx.RequestServices.GetRequiredService<ScopingService>(), me, account.EntityId) is { } outside)
                 return outside;
-            if (ChatBranch.Data.Zernio.ZernioNative.Is(account))
+            // A managed inbox whose account Zernio no longer has (status "removed") has nothing left
+            // to disconnect there and no sync can bring it back: it is deleted here like any inbox.
+            if (ChatBranch.Data.Zernio.ZernioNative.Is(account)
+                && ChatBranch.Data.Zernio.ZernioKeys.Cfg(account, ChatBranch.Data.Zernio.ZernioKeys.StatusKey) != "removed")
                 return Results.Json(new
                 {
                     detail = "This inbox is a managed connection: disconnect it with DELETE /api/social/accounts/{id} " +
@@ -1266,9 +1269,15 @@ public static class VoiceMessagingEndpoints
             var label = $"{account.Channel}:{account.Name}";
             // conversations stay (back in sandbox) — unlink them first
             await ChatBranch.Data.Channels.InboxSettings.DetachAccountAsync(db, account.Id);
+            if (ChatBranch.Data.Zernio.ZernioNative.Is(account))
+            {
+                db.SocialPages.RemoveRange(db.SocialPages.Where(p => p.ZernioAccountId == account.ExternalId));
+                db.ZernioConversations.RemoveRange(db.ZernioConversations.Where(c => c.AccountId == account.Id));
+            }
             db.ChannelAccounts.Remove(account);
             await db.SaveChangesAsync();
-            Audit(db, me, ctx, "account.delete", label, "");
+            Audit(db, me, ctx, "account.delete", label,
+                ChatBranch.Data.Zernio.ZernioNative.Is(account) ? "managed connection already removed" : "");
             return Results.Ok(new { ok = true });
         }).RequireAuthorization(AuthPolicies.Authenticated).RequireCapability("channels.manage")
             .RequireAccountChannel();
