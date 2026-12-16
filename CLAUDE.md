@@ -2435,8 +2435,11 @@ Design canvas: https://claude.ai/artifact/7dcX3rLGAH3zXZeKu61Pdb
   `transcript.ts`, `dial.ts`, `setupTrunk.ts`, `selftest.ts`. Run it with
   `npm run dev` / `npm start` in that folder (or `npm run dev:agent` at the root).
 - **Pin LiveKit packages to matching versions.** Every `@livekit/agents*`
-  package is pinned to the same exact version (`1.12.0`, with `@livekit/rtc-node` 1.2.x as their peer) — skew between them
+  package is pinned to the same exact version (`1.12.1`, with `@livekit/rtc-node` 1.2.x as their peer) — skew between them
   breaks imports. Bump them together, then `npm run selftest`.
+  `onnxruntime-node` (Silero's runtime) is pinned through `overrides` to 1.31.1,
+  because Silero 1.12.1 pins 1.24.3, whose `adm-zip` 0.5 carries a High
+  advisory; drop the override once Silero's own pin is at least that new.
 - `REALTIME_PROVIDER=openai`, model `gpt-realtime` (Realtime API — NOT available
   via OpenRouter). Gemini Live (`@livekit/agents-plugin-google`) exists but its
   free tier is flaky (429 / `1011 Deadline`). `voice_provider` `elevenlabs` /
