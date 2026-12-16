@@ -39,6 +39,21 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.9.3',
+    date: '2026-12-16',
+    title: { en: 'Safer AI voice calls', ms: 'Panggilan suara AI lebih selamat', zh: 'AI 语音通话更安全' },
+    changes: [
+      {
+        kind: 'fixed',
+        text: {
+          en: 'The AI voice-call service now uses newer versions of its speech-detection parts, which closes a security warning. Calls work as before.',
+          ms: 'Perkhidmatan panggilan suara AI kini menggunakan versi baharu bahagian pengesan pertuturannya, yang menutup satu amaran keselamatan. Panggilan berfungsi seperti biasa.',
+          zh: 'AI 语音通话服务现已使用较新版本的语音检测组件，消除了一项安全警告。通话照常运作。',
+        },
+      },
+    ],
+  },
+  {
     version: '1.9.2',
     date: '2026-12-15',
     title: { en: 'Notes don’t crowd out messages', ms: 'Nota tidak menolak mesej', zh: '备注不再挤占消息' },

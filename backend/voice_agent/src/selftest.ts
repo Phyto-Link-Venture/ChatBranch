@@ -3,7 +3,7 @@
  * server, a phone line or a provider key — metadata parsing, prompt building,
  * the language directive, call-ending cues, the reasoning scrubber, the
  * pronunciation lexicon, the file IPC round-trips (in a temp data dir), the WAV
- * writer, the WebRTC VAD module, and constructing every provider's session
+ * writer, the WebRTC VAD module, a Silero (onnxruntime) inference run, and constructing every provider's session
  * models (catches @livekit/* version skew before a real call does).
  *
  * Run: npm run selftest. No network, no keys; exits non-zero on any failure.
@@ -333,6 +333,32 @@ const vad = await silero.VAD.load({
   minSilenceDuration: config.PIPELINE_VAD_SILENCE_S * 1000,
 });
 const lexicon = { terms: [] };
+
+// Runs the Silero model itself (onnxruntime-node), not just its loading, so an
+// onnxruntime upgrade that breaks inference fails here instead of on a call.
+await check('silero VAD: onnxruntime runs inference on 16 kHz frames', async () => {
+  const { AudioFrame } = await import('@livekit/rtc-node');
+  const { VADEventType } = await import('@livekit/agents');
+  const stream = vad.stream();
+  const results: { probability: number }[] = [];
+  const timeout = setTimeout(() => stream.close(), 10_000);
+  try {
+    for (let i = 0; i < 5; i += 1) stream.pushFrame(new AudioFrame(new Int16Array(512), 16000, 1, 512));
+    while (results.length < 5) {
+      const { done, value } = await stream.next();
+      if (done) break;
+      if (value.type === VADEventType.INFERENCE_DONE) results.push(value);
+    }
+  } finally {
+    clearTimeout(timeout);
+    stream.close();
+  }
+  assert.equal(results.length, 5, 'Silero produced fewer inference results than frames pushed');
+  for (const r of results) {
+    assert.ok(Number.isFinite(r.probability), 'inference returned no probability');
+    assert.ok(r.probability < config.SILERO_ACTIVATION, `silence scored as speech (${r.probability})`);
+  }
+});
 
 await check('session: OpenAI realtime (default provider)', () => {
   const models = session.buildSessionModels({ language: 'ms' }, vad, lexicon);

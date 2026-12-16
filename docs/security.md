@@ -321,9 +321,9 @@ CI) runs on pushes to master, pull requests and every Monday:
   `backend/voice_agent` through `scripts/npm-audit-gate.mjs` — a High / Critical
   advisory fails unless `.github/security/npm-audit-allowlist.json` accepts that
   exact advisory with a reason and a **review-by date** (after which it fails
-  again). Accepted today, because only a major upgrade fixes them: the voice
-  agent's `adm-zip` / `sharp` (→ the next LiveKit plugin line). The dashboard
-  has none since the Next 16 upgrade. Run `node scripts/npm-audit-gate.mjs <dir> --list` to see
+  again). Nothing is accepted today: the voice agent's `adm-zip` warning was
+  fixed by pinning `onnxruntime-node` 1.31.1 (`overrides` in its package.json),
+  and the dashboard has none since the Next 16 upgrade. Run `node scripts/npm-audit-gate.mjs <dir> --list` to see
   everything npm reports.
 - **Secrets**: gitleaks (pinned version, checksum-verified) over the new commits
   (the whole history on the weekly run) and the working tree. `.gitleaks.toml`
