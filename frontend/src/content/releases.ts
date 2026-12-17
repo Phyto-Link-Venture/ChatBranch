@@ -39,6 +39,21 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.9.4',
+    date: '2026-12-17',
+    title: { en: 'Set up AI credit top-ups in Settings', ms: 'Sediakan tambah nilai kredit AI dalam Tetapan', zh: '在设置中开启 AI 额度充值' },
+    changes: [
+      {
+        kind: 'improved',
+        text: {
+          en: 'The platform owner can now turn on online AI credit top-ups from Settings → App & provider keys: paste the Stripe secret key and pick Test or Live. A badge shows whether top-ups are ready, and why not when they are off.',
+          ms: 'Pemilik platform kini boleh menghidupkan tambah nilai kredit AI dalam talian dari Tetapan → Kunci aplikasi & penyedia: tampal kunci rahsia Stripe dan pilih Ujian atau Langsung. Lencana menunjukkan sama ada tambah nilai sudah sedia, dan sebabnya jika belum.',
+          zh: '平台所有者现在可在“设置 → 应用与服务商密钥”中开启在线 AI 额度充值：粘贴 Stripe 密钥并选择测试或正式模式。徽章会显示充值是否已就绪，未就绪时说明原因。',
+        },
+      },
+    ],
+  },
+  {
     version: '1.9.3',
     date: '2026-12-16',
     title: { en: 'Safer AI voice calls', ms: 'Panggilan suara AI lebih selamat', zh: 'AI 语音通话更安全' },
