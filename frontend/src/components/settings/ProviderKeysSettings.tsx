@@ -31,6 +31,11 @@ interface GlobalSettings {
   google_redirect_uri: string
   shopify_webhook_secret_masked: string
   stripe_webhook_secret_masked: string
+  /** The platform's own Stripe account, for AI-credit top-ups. */
+  stripe_secret_key_masked: string
+  stripe_mode: string
+  /** Where each effective value comes from: settings | env | "". */
+  source?: Record<string, string>
   google_oauth_configured: boolean
   redirect_uri: string
   webhook_paths: Record<string, string>
@@ -125,6 +130,20 @@ export function ProviderKeysSettings() {
   const [keys, setKeys] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [savedMode, setSavedMode] = useState('test')
+  // null = unknown (no billing access, or the request failed) → no badge
+  const [topup, setTopup] = useState<{ ready: boolean; reason: string | null } | null>(null)
+
+  const loadTopup = useCallback(async () => {
+    try {
+      const res = await fetch(`${API}/billing/ai/credit/topup`, { headers: roleHeaders() })
+      if (!res.ok) return setTopup(null)
+      const d = (await res.json()) as { ready?: boolean; reason?: string | null }
+      setTopup({ ready: !!d.ready, reason: d.reason ?? null })
+    } catch {
+      setTopup(null)
+    }
+  }, [])
 
   const load = useCallback(async () => {
     try {
@@ -135,7 +154,10 @@ export function ProviderKeysSettings() {
         google_client_secret: s.google_client_secret_masked || '',
         shopify_webhook_secret: s.shopify_webhook_secret_masked || '',
         stripe_webhook_secret: s.stripe_webhook_secret_masked || '',
+        stripe_secret_key: s.stripe_secret_key_masked || '',
+        stripe_mode: s.stripe_mode === 'live' ? 'live' : 'test',
       })
+      setSavedMode(s.stripe_mode === 'live' ? 'live' : 'test')
       setLoadError(null)
     } catch (e) {
       setSettings(null)
@@ -145,7 +167,8 @@ export function ProviderKeysSettings() {
 
   useEffect(() => {
     load()
-  }, [load])
+    loadTopup()
+  }, [load, loadTopup])
 
   const edit = (key: string, value: string) => setKeys((prev) => ({ ...prev, [key]: value }))
 
@@ -155,12 +178,14 @@ export function ProviderKeysSettings() {
     try {
       const body: Record<string, string> = {}
       for (const [k, v] of Object.entries(keys)) if (!v.includes('••')) body[k] = v // untouched stays untouched
+      if (body.stripe_mode === savedMode) delete body.stripe_mode // only send the mode when it changed
       if (Object.keys(body).length === 0) {
         setMsg({ ok: true, text: t('settings.providerKeys.nothingChanged') })
         return
       }
       await api('settings', { method: 'PUT', body: JSON.stringify(body) })
       await load()
+      await loadTopup()
       setMsg({ ok: true, text: t('settings.providerKeys.saved') })
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) })
@@ -271,14 +296,51 @@ export function ProviderKeysSettings() {
           <div className="mb-3 flex items-center gap-2">
             <CreditCard size={14} color="#D9480F" aria-hidden />
             <span className="text-[12px] font-bold text-text-high">{t('settings.providerKeys.stripeTitle')}</span>
+            {topup && (
+              <span
+                title={topup.reason || undefined}
+                className={`rounded-full px-2 py-px text-[10px] font-bold ${
+                  topup.ready ? 'bg-green/15 text-green-300' : 'bg-amber/15 text-amber-300'
+                }`}
+              >
+                {topup.ready ? t('settings.providerKeys.topupsReady') : t('settings.providerKeys.topupsOff')}
+              </span>
+            )}
           </div>
           <div className="flex flex-col gap-3">
+            <SecretField
+              label={t('settings.providerKeys.stripeKey')}
+              value={keys.stripe_secret_key || ''}
+              onChange={(v) => edit('stripe_secret_key', v)}
+              hint={
+                settings.source?.stripe_secret_key === 'env'
+                  ? t('settings.providerKeys.stripeKeyEnv')
+                  : t('settings.providerKeys.stripeKeyHint')
+              }
+            />
+            <label className="block">
+              <span className="mb-1 block text-[10.5px] font-bold text-text-high">{t('settings.providerKeys.stripeMode')}</span>
+              <select
+                value={keys.stripe_mode || 'test'}
+                onChange={(e) => edit('stripe_mode', e.target.value)}
+                className={inputCls}
+              >
+                <option value="test">{t('settings.providerKeys.modeTest')}</option>
+                <option value="live">{t('settings.providerKeys.modeLive')}</option>
+              </select>
+              <span className="mt-1 block text-[10.5px] leading-relaxed text-text-muted">
+                {t('settings.providerKeys.stripeModeHint')}
+              </span>
+            </label>
             <SecretField
               label={t('settings.providerKeys.stripeSecret')}
               value={keys.stripe_webhook_secret || ''}
               onChange={(v) => edit('stripe_webhook_secret', v)}
             />
             {webhookUrl('stripe') && <CopyField label={t('settings.providerKeys.webhookUrl')} value={webhookUrl('stripe')} />}
+            {topup && !topup.ready && topup.reason && (
+              <p className="text-[10.5px] leading-relaxed text-amber-300">{topup.reason}</p>
+            )}
           </div>
         </div>
       </div>
