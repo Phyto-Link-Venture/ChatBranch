@@ -684,6 +684,23 @@ Two `crm_setting` rows (organization-wide, JSON) hold the sweep's bookkeeping:
   the low-balance / out-of-credit notifications already sent. Re-armed when the
   balance recovers (credit is not monthly), dropped for disabled accounts.
 
+### `crm_plansubscription` — monthly plans bought online (Stripe subscriptions)
+
+One row per checkout opened for a plan (`Data/Ai/PlanSubscriptions.cs`): `uuid` (client_reference_id +
+Idempotency-Key, unique), `entity_id` (the company), `plan_slug` / `plan_label` (the price book),
+`mode` test|live, `amount_minor` + `currency` (what Stripe charges a month), `status`
+created|active|past_due|ended|expired|failed, `stripe_status`, `status_detail`, `session_id` (unique),
+`checkout_url`, `customer_id`, `subscription_id`, `cancel_at_period_end`, `current_period_end`,
+`lifted_ai_cap` (the sign-up AI cap activation removed, restored at the end), `replaces_id` (the
+subscription a plan change replaces), `created_by_user_id` / `created_by`, `last_event_id`,
+`last_synced_at`, `created_at` / `updated_at` / `started_at` / `ended_at`.
+
+### `crm_planinvoice` — the receipts of plan subscriptions
+
+One row per Stripe invoice (`invoice_id` unique): `subscription_row_id`, `entity_id`, `number`, `status`
+paid|open|failed|void|uncollectible, `amount_minor`, `currency`, `hosted_url` / `pdf_url` (Stripe's receipt
+pages), `period_start` / `period_end`, `paid_at`, `receipt_sent_at` (the receipt email, sent once).
+
 ### `crm_aicreditpayment` — Stripe Checkout top-ups (phase 3)
 `uuid` (server-generated, **unique** where non-blank, `uniq_aicreditpayment_uuid`
 — the session's `client_reference_id` and, as `chatbranch-topup-<uuid>`, the

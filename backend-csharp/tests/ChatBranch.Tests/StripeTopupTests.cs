@@ -39,6 +39,21 @@ public sealed class FakeStripe : IStripeGateway
             JsonSerializer.Serialize(new { id, url = $"https://checkout.stripe.test/c/pay/{id}", @object = "checkout.session" }),
             200));
     }
+
+    /// <summary>Every other Stripe call (plan subscriptions): recorded, answered from <see cref="Answers"/>.</summary>
+    public sealed record Req(string Method, string Path, Dictionary<string, string> Form);
+    public readonly ConcurrentQueue<Req> Requests = new();
+    /// <summary>"GET /v1/subscriptions/sub_1" → the answer; unset = 200 {"id": last path segment}.</summary>
+    public readonly ConcurrentDictionary<string, StripeResponse> Answers = new();
+
+    public Task<StripeResponse> RequestAsync(string secretKey, HttpMethod method, string path,
+        IReadOnlyDictionary<string, string>? form = null, string? idempotencyKey = null, CancellationToken ct = default)
+    {
+        Requests.Enqueue(new Req(method.Method, path, form == null ? new() : new Dictionary<string, string>(form)));
+        if (Answers.TryGetValue($"{method.Method} {path}", out var a)) return Task.FromResult(a);
+        var last = path.Split('/').Last();
+        return Task.FromResult(new StripeResponse(true, JsonSerializer.Serialize(new { id = last }), 200));
+    }
 }
 
 /// <summary>The normal test host with <see cref="FakeStripe"/> as the Stripe API.</summary>

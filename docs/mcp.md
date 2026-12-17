@@ -317,7 +317,7 @@ conversation route.
 | `flows_enqueue_job` | Queue an outbound message | write · open-world | `flows.manage` |
 | `flows_run_due_steps` | Run due flow steps now | write · open-world | `flows.manage` |
 
-#### analytics (27)
+#### analytics (31)
 
 | Tool | What it does | Kind | Needs |
 |---|---|---|---|
@@ -348,6 +348,10 @@ conversation route.
 | `billing_save_ai_credit_offer` | Create or change an AI credit offer | write | `billing.manage` |
 | `billing_delete_ai_credit_offer` | Delete an AI credit offer | write · **destructive** | `billing.manage` |
 | `billing_grant_ai_credit_offer` | Grant an offer's bonus by hand | write | `billing.manage` |
+| `billing_get_plan_subscription` | Monthly plans: what is for sale and who is on what | read | `billing.topup` or `billing.manage` |
+| `billing_refresh_plan_subscription` | Re-read monthly plans from Stripe | write | `billing.topup` or `billing.manage` |
+| `billing_cancel_plan_subscription` | Cancel a company's monthly plan | write · **destructive** | `billing.topup` or `billing.manage` |
+| `billing_resume_plan_subscription` | Keep a company's monthly plan renewing | write | `billing.topup` or `billing.manage` |
 
 #### activity (3)
 
@@ -785,6 +789,7 @@ conversation route.
 | `POST /api/voice/clone` | the dashboard's multipart upload — MCP clones through voice_clone_voice (/api/voice/clone-from), which takes references instead of raw audio |
 | `GET /api/billing/ai/pdf` | the AI bill as a PDF — binary file stream (media / audio) — tools return ids and metadata, the dashboard plays or downloads the file (billing_get_ai_bill returns the same figures) |
 | `POST /api/billing/ai/credit/topup` | spends money: opens a Stripe Checkout page that a person pays at in their own browser (card, FPX…) — an AI acting as them must never start a purchase; billing_get_ai_credit_topup reads the options and a purchase's status |
+| `POST /api/billing/plan/checkout` | spends money: opens a Stripe Checkout page for a monthly plan that a person pays at in their own browser — an AI acting as them must never start a purchase; billing_get_plan_subscription reads the plans and where a company stands |
 | `POST /api/billing/ai/pdf/link` | mints a 5-minute signed link to the AI bill PDF for a browser that cannot send an auth header (the installed iOS app); sessions only, API keys get 403 — binary file stream (media / audio) — tools return ids and metadata, the dashboard plays or downloads the file |
 | `GET /api/audit.csv` | file export (CSV / vCard) of data a JSON tool already returns (activity_search_log) |
 | `GET /api/analytics/reports.csv` | file export (CSV / vCard) of data a JSON tool already returns (analytics_get_reports) |

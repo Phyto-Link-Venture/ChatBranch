@@ -111,7 +111,12 @@ export default function SetPasswordPage() {
         body: JSON.stringify({ token: state.token, password }),
       })
       if (res.ok) {
-        router.replace(signup ? '/login?password_set=1&account_created=1' : '/login?password_set=1')
+        if (signup) {
+          // a new company lands on the Billing page's plan picker (the plan chosen on the website, if any)
+          const done = (await res.json().catch(() => ({}))) as { next?: string }
+          const next = done.next && done.next.startsWith('/billing') ? done.next : '/billing'
+          router.replace(`/login?password_set=1&account_created=1&next=${encodeURIComponent(next)}`)
+        } else router.replace('/login?password_set=1')
         return
       }
       const data = (await res.json().catch(() => ({}))) as { detail?: string; code?: string; min?: number }

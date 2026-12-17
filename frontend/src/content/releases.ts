@@ -39,6 +39,29 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.10.0',
+    date: '2026-12-17',
+    title: { en: 'Buy a monthly plan online', ms: 'Beli pelan bulanan dalam talian', zh: '在线购买月度套餐' },
+    changes: [
+      {
+        kind: 'new',
+        text: {
+          en: 'Businesses can now pick Starter, Growth or Pro and pay monthly by card on the Billing page. The plan starts as soon as the payment goes through, renews each month, and can be cancelled or changed at any time. Every payment has a receipt.',
+          ms: 'Perniagaan kini boleh memilih Starter, Growth atau Pro dan membayar bulanan dengan kad di halaman Bil. Pelan bermula sebaik sahaja bayaran berjaya, diperbaharui setiap bulan, dan boleh dibatalkan atau ditukar pada bila-bila masa. Setiap bayaran ada resit.',
+          zh: '企业现在可以在账单页面选择 Starter、Growth 或 Pro 套餐，并按月刷卡付款。付款成功后套餐立即生效，每月自动续费，可随时取消或更换。每笔付款都有收据。',
+        },
+      },
+      {
+        kind: 'improved',
+        text: {
+          en: 'Signing up from the website now remembers the plan you picked and takes you straight to its payment once you have signed in.',
+          ms: 'Mendaftar dari laman web kini mengingati pelan yang anda pilih dan membawa anda terus ke bayarannya selepas anda log masuk.',
+          zh: '从网站注册时，系统会记住您选择的套餐，登录后直接带您前往付款。',
+        },
+      },
+    ],
+  },
+  {
     version: '1.9.4',
     date: '2026-12-17',
     title: { en: 'Set up AI credit top-ups in Settings', ms: 'Sediakan tambah nilai kredit AI dalam Tetapan', zh: '在设置中开启 AI 额度充值' },

@@ -428,9 +428,9 @@ public static class AiCreditTopupEndpoints
 
     // ---- who may buy for which company --------------------------------------------
 
-    private sealed record Caller(bool Manager, bool IsCustomer, int? UserId);
+    internal sealed record Caller(bool Manager, bool IsCustomer, int? UserId);
 
-    private static async Task<Caller> CallerAsync(AppDbContext db, ClaimsPrincipal me)
+    internal static async Task<Caller> CallerAsync(AppDbContext db, ClaimsPrincipal me)
     {
         var name = me.Identity?.Name ?? "";
         var u = await db.Users.AsNoTracking().Where(x => x.Username == name)
@@ -445,7 +445,7 @@ public static class AiCreditTopupEndpoints
     /// manager or an unbound (organization-level) admin; only their own companies for
     /// someone bound to entities; none for a customer login.
     /// </summary>
-    private static HashSet<int> Buyable(AppDbContext db, ClaimsPrincipal me, Caller who, AiCredit.Snapshot snap)
+    internal static HashSet<int> Buyable(AppDbContext db, ClaimsPrincipal me, Caller who, AiCredit.Snapshot snap)
     {
         if (who.IsCustomer) return new HashSet<int>();
         var all = snap.Entities.Where(kv => kv.Value.ParentId == null).Select(kv => kv.Key).ToHashSet();
@@ -460,7 +460,7 @@ public static class AiCreditTopupEndpoints
     /// (the browser's Origin header, or this host) — anything else falls back to this
     /// host's own page, so the endpoint can never be used to bounce a buyer elsewhere.
     /// </summary>
-    private static string SafeReturn(HttpContext ctx, string raw, string fallbackPath)
+    internal static string SafeReturn(HttpContext ctx, string raw, string fallbackPath)
     {
         var req = ctx.Request;
         var self = $"{(string.IsNullOrEmpty(req.Scheme) ? "http" : req.Scheme)}://{(req.Host.HasValue ? req.Host.Value : "localhost")}";
@@ -476,7 +476,7 @@ public static class AiCreditTopupEndpoints
 
     // ---- small helpers (the AiCreditEndpoints conventions) ---------------------------
 
-    private static int? ResolveEntity(AiCredit.Snapshot snap, string raw)
+    internal static int? ResolveEntity(AiCredit.Snapshot snap, string raw)
     {
         var s = raw.Trim();
         if (int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id))
