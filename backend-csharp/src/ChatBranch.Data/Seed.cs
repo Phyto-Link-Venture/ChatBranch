@@ -638,6 +638,26 @@ public static class Seed
             Console.Error.WriteLine($"[seed] {AppDbContext.ZernioAccountIndex} not created: {ex.Message}. "
                 + "Two rows of one channel mirror the same Zernio account — remove the extra one.");
         }
+        // email drafts that wait for a person's approval, and their version history
+        AddTableIfMissing(db, "crm_emaildraft",
+            "\"id\" INTEGER NOT NULL CONSTRAINT \"PK_crm_emaildraft\" PRIMARY KEY AUTOINCREMENT, "
+            + "\"entity_id\" INTEGER NULL, \"account_id\" INTEGER NULL, \"to_address\" TEXT NOT NULL, "
+            + "\"to_name\" TEXT NOT NULL, \"subject\" TEXT NOT NULL, \"body\" TEXT NOT NULL, "
+            + "\"label\" TEXT NOT NULL, \"status\" TEXT NOT NULL, \"error\" TEXT NOT NULL, "
+            + "\"version\" INTEGER NOT NULL, \"created_by\" TEXT NOT NULL, \"created_source\" TEXT NOT NULL, "
+            + "\"updated_by\" TEXT NOT NULL, \"approved_by\" TEXT NOT NULL, \"approved_at\" TEXT NULL, "
+            + "\"job_id\" INTEGER NULL, \"thread_id\" INTEGER NULL, \"message_id\" INTEGER NULL, "
+            + "\"sent_at\" TEXT NULL, \"deleted_at\" TEXT NULL, \"deleted_by\" TEXT NOT NULL, "
+            + "\"created_at\" TEXT NOT NULL, \"updated_at\" TEXT NOT NULL");
+        AddIndexIfMissing(db, "ix_emaildraft_entity_status", "crm_emaildraft", "\"entity_id\", \"status\"");
+        AddIndexIfMissing(db, "ix_emaildraft_job", "crm_emaildraft", "\"job_id\"");
+        AddTableIfMissing(db, "crm_emaildraftversion",
+            "\"id\" INTEGER NOT NULL CONSTRAINT \"PK_crm_emaildraftversion\" PRIMARY KEY AUTOINCREMENT, "
+            + "\"draft_id\" INTEGER NOT NULL, \"version\" INTEGER NOT NULL, \"to_address\" TEXT NOT NULL, "
+            + "\"to_name\" TEXT NOT NULL, \"subject\" TEXT NOT NULL, \"body\" TEXT NOT NULL, "
+            + "\"label\" TEXT NOT NULL, \"account_id\" INTEGER NULL, \"edited_by\" TEXT NOT NULL, "
+            + "\"note\" TEXT NOT NULL, \"created_at\" TEXT NOT NULL");
+        AddIndexIfMissing(db, "ix_emaildraftversion_draft", "crm_emaildraftversion", "\"draft_id\", \"version\"");
     }
 
     /// <summary>A partial UNIQUE index EnsureCreated() will never add to an existing

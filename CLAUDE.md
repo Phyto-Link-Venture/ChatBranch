@@ -605,6 +605,21 @@ When you fix one of these, update this table, `README.md` and
   fakes an inbound message through the same side effects as a real webhook
   (contact link, flows, team routing, automations, notifications; the invite
   binder, the unknown-customer step and the AI step only with `?ai=1`).
+- **Email drafts** (`/email-drafts`, Work; `Endpoints/EmailDraftEndpoints.cs`, `Domain/EmailDraft.cs`,
+  `Channels/EmailDraftOutcomes.cs`, `components/emailDrafts/EmailDrafts.tsx`, words in the `emailDrafts`
+  namespace). Mail written ahead of time that waits for a PERSON: `crm_emaildraft` (to, name, subject,
+  body, label = a batch name, mailbox `account_id`, entity, status draft | queued | sent | failed, soft
+  delete) + `crm_emaildraftversion` (one row per create / edit / revert; a revert is a NEW version).
+  Anyone with `chats.send` — a person, an API key, an MCP client, Ask ChatBranch — may write, edit,
+  revert, delete / restore and stop drafts (MCP `email_drafts_*`); `POST /api/email-drafts/approve {ids}`
+  is the ONE way to send and refuses API keys, OAuth tokens and the assistant (403 `session_only`) and is an
+  MCP exclusion. Approving opens (or finds) the email conversation through `ThreadOpen` in the draft's
+  entity, refuses opt-outs and unroutable mailboxes, and adds one `OutboundJob` per draft (payload
+  `email_draft_id`, `thread_id`, `subject`) — the queue sends it with the mailbox's pacing, quiet hours and
+  daily cap and re-checks the opt-out; `QueueService.Sent/Fail/Close` call `EmailDraftOutcomes.Settle`, which
+  marks the draft sent, or failed with the reason (a refused or sandbox send is FAILED, never "sent"); a
+  cancelled job makes it a draft again, and the list reconciles a queued draft whose job ended elsewhere.
+  Scope = conversations' (`ShellScope.ThreadEntityIds`). Audit `email_draft.*`. Tests `EmailDraftTests`.
 - **Inbound path** = `Channels/InboundProcessor.ProcessInbound`, shared by every
   webhook: get-or-create the thread → the **invite binder**
   (`Contacts/ContactInvites.cs`: `[ref:CODE]`, `(ref:CODE)`, `(ref CODE)`, a

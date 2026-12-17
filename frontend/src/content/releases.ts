@@ -39,6 +39,29 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.10.0',
+    date: '2026-12-17',
+    title: { en: 'Email drafts you approve before they go out', ms: 'Draf e-mel yang anda luluskan sebelum dihantar', zh: '先审批再发送的邮件草稿' },
+    changes: [
+      {
+        kind: 'new',
+        text: {
+          en: 'New Email drafts page: emails written ahead of time, by you, an app or the AI, wait here until you approve them. Tick the ones you want (or Select all) and press Approve and send. They go out one by one from your mailbox, and each draft shows whether it was sent or why it failed.',
+          ms: 'Halaman Draf e-mel baharu: e-mel yang ditulis lebih awal, oleh anda, aplikasi atau AI, menunggu di sini sehingga anda meluluskannya. Tandakan yang anda mahu (atau Pilih semua) dan tekan Lulus dan hantar. E-mel dihantar satu demi satu dari peti mel anda, dan setiap draf menunjukkan sama ada ia sudah dihantar atau sebab ia gagal.',
+          zh: '全新“邮件草稿”页面：由您、应用或 AI 预先写好的邮件会在这里等待您的批准。勾选需要的邮件（或全选），然后点击“批准并发送”。邮件会从您的邮箱逐封发出，每份草稿都会显示是否已发送，或失败的原因。',
+        },
+      },
+      {
+        kind: 'new',
+        text: {
+          en: 'Every change to a draft is kept as a version you can go back to, a deleted draft can be restored, and the activity log shows who approved each email. Apps and AI assistants connected through the API or MCP can write drafts but can never send them.',
+          ms: 'Setiap perubahan pada draf disimpan sebagai versi yang boleh dikembalikan, draf yang dipadam boleh dipulihkan, dan log aktiviti menunjukkan siapa yang meluluskan setiap e-mel. Aplikasi dan pembantu AI yang disambung melalui API atau MCP boleh menulis draf tetapi tidak boleh menghantarnya.',
+          zh: '草稿的每次修改都会保存为可恢复的版本，已删除的草稿可以还原，活动日志会记录每封邮件由谁批准。通过 API 或 MCP 连接的应用和 AI 助手可以撰写草稿，但永远无法发送。',
+        },
+      },
+    ],
+  },
+  {
     version: '1.9.4',
     date: '2026-12-17',
     title: { en: 'Set up AI credit top-ups in Settings', ms: 'Sediakan tambah nilai kredit AI dalam Tetapan', zh: '在设置中开启 AI 额度充值' },

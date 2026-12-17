@@ -370,6 +370,7 @@ app.MapMessagingNotifyEndpoints();
 app.MapMessagingSendFileEndpoints();
 // files uploaded once and sent by id (the media library)
 app.MapMediaLibraryEndpoints();
+app.MapEmailDraftEndpoints();
 // a picture shaped into a 512x512 WhatsApp sticker and sent as one
 app.MapMessagingStickerEndpoints();
 app.MapMessageReactionEndpoints();

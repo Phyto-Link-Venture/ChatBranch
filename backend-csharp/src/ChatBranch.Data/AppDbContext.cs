@@ -58,6 +58,8 @@ public class AppDbContext : DbContext
     public DbSet<OAuthAuthorization> OAuthAuthorizations => Set<OAuthAuthorization>();
     public DbSet<OAuthToken> OAuthTokens => Set<OAuthToken>();
     public DbSet<MediaLibraryItem> MediaLibrary => Set<MediaLibraryItem>();
+    public DbSet<EmailDraft> EmailDrafts => Set<EmailDraft>();
+    public DbSet<EmailDraftVersion> EmailDraftVersions => Set<EmailDraftVersion>();
     // crm — contacts
     public DbSet<Contact> Contacts => Set<Contact>();
     public DbSet<ContactEntity> ContactEntities => Set<ContactEntity>();
@@ -208,6 +210,13 @@ public class AppDbContext : DbContext
         b.Entity<PushDevice>().ToTable("crm_pushdevice");
         // connecting an AI app by signing in, instead of pasting a key (OAuth 2.1)
         // files uploaded once and sent by id
+        // email drafts held for a person's approval (+ their version history)
+        b.Entity<EmailDraft>().ToTable("crm_emaildraft");
+        b.Entity<EmailDraft>().HasIndex(d => new { d.EntityId, d.Status }).HasDatabaseName("ix_emaildraft_entity_status");
+        b.Entity<EmailDraft>().HasIndex(d => d.JobId).HasDatabaseName("ix_emaildraft_job");
+        b.Entity<EmailDraftVersion>().ToTable("crm_emaildraftversion");
+        b.Entity<EmailDraftVersion>().HasIndex(v => new { v.DraftId, v.Version })
+            .HasDatabaseName("ix_emaildraftversion_draft");
         b.Entity<MediaLibraryItem>().ToTable("crm_medialibraryitem");
         b.Entity<MediaLibraryItem>().HasIndex(m => m.FileId).IsUnique()
             .HasDatabaseName("uniq_medialibrary_file_id");
