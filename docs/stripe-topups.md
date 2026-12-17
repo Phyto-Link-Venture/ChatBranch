@@ -14,7 +14,7 @@ Code: `backend-csharp/src/ChatBranch.Data/Ai/AiCreditTopup.cs` (create + webhook
 
 | Setting | Env var | Notes |
 |---|---|---|
-| `stripe_secret_key` | `STRIPE_SECRET_KEY` | `sk_test_…` / `sk_live_…` (a restricted `rk_…` key with *Checkout Sessions: write* also works). **The env var wins** over anything stored in the database, so a key pasted in the dashboard can never override the deployed one. Not shown in any settings page. |
+| `stripe_secret_key` | `STRIPE_SECRET_KEY` | `sk_test_…` / `sk_live_…` (a restricted `rk_…` key with *Checkout Sessions: write* also works). **The env var wins** over anything stored in the database, so a key pasted in the dashboard can never override the deployed one. Set it (and the mode) in Settings → App & provider keys → Stripe; the card shows whether top-ups are ready. |
 | `stripe_webhook_secret` | `STRIPE_WEBHOOK_SECRET` | `whsec_…` of the webhook endpoint below (Settings → App & provider keys → Stripe also accepts it). |
 | `stripe_mode` | `STRIPE_MODE` | `test` (default) or `live`. |
 
