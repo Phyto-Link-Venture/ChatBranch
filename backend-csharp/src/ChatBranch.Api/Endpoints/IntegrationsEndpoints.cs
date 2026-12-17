@@ -646,6 +646,14 @@ public static class IntegrationsEndpoints
             // (a claimed event is finished on Stripe's retry either way).
             try
             {
+                // monthly plan subscriptions (Data/Ai/PlanSubscriptions.cs): subscription-mode
+                // checkouts, customer.subscription.* and invoice.* — never AI credit
+                if (ChatBranch.Data.Ai.PlanSubscriptions.IsPlanEvent(raw))
+                {
+                    var plan = await ChatBranch.Data.Ai.PlanSubscriptions.HandleWebhookAsync(db, sc,
+                        PlanSubscriptionEndpoints.Stripe(ctx), raw, CancellationToken.None);
+                    return Results.Json(plan.Body, statusCode: plan.Status);
+                }
                 var outcome = await ChatBranch.Data.Ai.AiCreditTopup.HandleWebhookAsync(db, sc, raw, CancellationToken.None);
                 return Results.Json(outcome.Body, statusCode: outcome.Status);
             }

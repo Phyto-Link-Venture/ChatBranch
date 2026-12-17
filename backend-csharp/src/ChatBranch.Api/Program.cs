@@ -91,6 +91,8 @@ builder.Services.AddScoped<ChatBranch.Data.Ai.AiFollowUpService>();
 // the AI playground's per-user rate limit (in memory, per process)
 builder.Services.AddSingleton<ChatBranch.Api.Endpoints.PlaygroundRateLimiter>();
 builder.Services.AddHostedService<ChatBranch.Api.Workers.AiOpsWorker>();
+// monthly plan subscriptions: re-read from Stripe (renewals, failed payments, missed webhooks)
+builder.Services.AddHostedService<ChatBranch.Api.Workers.PlanSubscriptionWorker>();
 builder.Services.AddHostedService<ChatBranch.Api.Workers.OutboundQueueWorker>();
 builder.Services.AddHostedService<ChatBranch.Api.Workers.FlowEngineWorker>();
 builder.Services.AddScoped<ChatBranch.Data.Analytics.AnalyticsService>();
@@ -305,6 +307,10 @@ app.MapAnalyticsEndpoints();
 app.MapAiBillingEndpoints();
 app.MapAiCreditEndpoints();
 app.MapAiCreditTopupEndpoints();
+app.MapPlanSubscriptionEndpoints();
+// a paid plan invoice's receipt email (the data layer has no mail transport of its own)
+ChatBranch.Data.Ai.PlanSubscriptions.ReceiptSender = (db, sc, row, inv) =>
+    ChatBranch.Api.Security.PlanReceipts.SendAsync(app.Services, db, sc, row, inv);
 app.MapUpdatesEndpoints();
 app.MapAiCreditMeteringEndpoints();
 app.MapAiPriceBookEndpoints();

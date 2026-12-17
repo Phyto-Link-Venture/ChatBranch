@@ -67,5 +67,37 @@ public static partial class ToolCatalog
                 A.Str("note", "Why — kept on the ledger line and in the activity log."),
                 A.Str("idempotency_key", "Your own key: a repeated call grants once."),
             }, idempotent: false);
+
+        // monthly plans (PlanSubscriptionEndpoints): reading, refreshing, cancelling and
+        // resuming are tools; opening a checkout spends money and is not (McpExclusions)
+        yield return T(an, "billing_get_plan_subscription", "Monthly plans: what is for sale and who is on what",
+            "The plans a company can buy online (label, monthly price, limits) and, per company the caller may "
+            + "buy for: the plan it is on (status active | past_due, monthly price, whether it renews or ends at "
+            + "current_period_end), an open checkout, past subscriptions and every receipt (invoice number, amount, "
+            + "period, Stripe's receipt link). Buying happens in a browser on Stripe's checkout page, never through a tool.",
+            "GET", "/api/billing/plan", C("billing.topup", "billing.manage"), new[]
+            {
+                A.Str("company", "Company (top-level entity) slug or id — only that company."),
+            }, link: (_, _) => Page("Open billing", "/billing"));
+        yield return T(an, "billing_refresh_plan_subscription", "Re-read monthly plans from Stripe",
+            "Re-read the caller's companies' plan subscriptions and receipts from Stripe now (a renewal, a failed "
+            + "payment, a cancellation or a checkout just paid). Normally this happens by itself.",
+            "POST", "/api/billing/plan/refresh", C("billing.topup", "billing.manage"), new[]
+            {
+                A.Str("company", "Company (top-level entity) slug or id — only that company."),
+            }, idempotent: true);
+        yield return T(an, "billing_cancel_plan_subscription", "Cancel a company's monthly plan",
+            "Stop a company's plan from renewing: it keeps working until the end of the month already paid, then "
+            + "ends and its limits come off. billing_resume_plan_subscription undoes it before then.",
+            "POST", "/api/billing/plan/cancel", C("billing.topup", "billing.manage"), new[]
+            {
+                A.Str("company", "Company (top-level entity) slug or id.", req: true),
+            }, destructive: true);
+        yield return T(an, "billing_resume_plan_subscription", "Keep a company's monthly plan renewing",
+            "Undo a cancellation before the paid month ends: the plan renews again every month.",
+            "POST", "/api/billing/plan/resume", C("billing.topup", "billing.manage"), new[]
+            {
+                A.Str("company", "Company (top-level entity) slug or id.", req: true),
+            }, idempotent: true);
     }
 }

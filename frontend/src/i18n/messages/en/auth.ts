@@ -35,6 +35,7 @@ export const auth = {
     back: 'Back to sign-in',
   },
   signup: {
+    planPicked: 'Your plan: {plan}, {price} a month. You’ll pay by card after you confirm your email and sign in.',
     eyebrow: 'New account',
     title: 'Create your account',
     subtitle: 'Set up ChatBranch for your company. We’ll email you a link to choose your password.',
