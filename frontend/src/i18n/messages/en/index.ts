@@ -30,6 +30,7 @@ import { manual } from './manual'
 import { account } from './account'
 import { managed } from './managed'
 import { updates } from './updates'
+import { emailDrafts } from './emailDrafts'
 
 export const en = {
   common,
@@ -63,6 +64,7 @@ export const en = {
   account,
   managed,
   updates,
+  emailDrafts,
 }
 
 export type Messages = typeof en

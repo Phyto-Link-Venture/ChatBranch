@@ -65,6 +65,7 @@ public static class ProductReleases
         (new SemVer(1, 9, 3), new DateOnly(2026, 12, 16)),
         (new SemVer(1, 9, 4), new DateOnly(2026, 12, 17)),
         (new SemVer(1, 10, 0), new DateOnly(2026, 12, 17)),
+        (new SemVer(1, 11, 0), new DateOnly(2026, 12, 17)),
     };
 
     /// <summary>The major a company is on until its admin moves it. Companies with no

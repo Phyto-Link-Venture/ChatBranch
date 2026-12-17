@@ -31,6 +31,7 @@ import { manual } from './manual'
 import { account } from './account'
 import { managed } from './managed'
 import { updates } from './updates'
+import { emailDrafts } from './emailDrafts'
 
 export const zh: Dict<Messages> = {
   common,
@@ -64,4 +65,5 @@ export const zh: Dict<Messages> = {
   account,
   managed,
   updates,
+  emailDrafts,
 }

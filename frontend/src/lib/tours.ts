@@ -189,6 +189,13 @@ export const TOURS: TourDef[] = [
     steps: steps('persona-card', 'rules-card', 'preamble-card'),
   },
   {
+    id: 'emailDrafts',
+    href: '/email-drafts',
+    group: 'work',
+    match: exact('/email-drafts'),
+    steps: steps('page-header', 'email-drafts-filters', 'email-drafts-approve'),
+  },
+  {
     id: 'media',
     href: '/media',
     group: 'ai',

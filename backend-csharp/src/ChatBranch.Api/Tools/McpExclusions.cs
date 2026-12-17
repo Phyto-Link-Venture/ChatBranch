@@ -71,6 +71,11 @@ public static class McpExclusions
         new("DELETE", "/api/social/phone-numbers/{id}",
             "irreversible: releasing a number returns it to the carrier pool and it cannot be taken back (any " +
             "inbox on it stops working). A person confirms it in the dashboard by typing the number out"),
+        // ---- email drafts: writing is a tool, approving is a person -------------
+        new("POST", "/api/email-drafts/approve",
+            "sends email in the business's name: approving drafts is a person's click in the dashboard, never an " +
+            "AI's or an app's (the route also refuses API keys and connected apps — 403 session_only). Tools write, " +
+            "edit, delete and stop drafts (email_drafts_*)"),
         // ---- the media library: the bytes themselves ---------------------------
         new("POST", "/api/media/library",
             "binary upload (multipart): a person drops a file in from the dashboard or their phone. " +

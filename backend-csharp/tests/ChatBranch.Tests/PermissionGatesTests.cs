@@ -138,6 +138,7 @@ public class PermissionGatesTests : IClassFixture<ApiFactory>
         ("/api/messaging/threads", new[] { "chats.view" }),
         ("/api/messaging/agents", new[] { "chats.view" }),
         ("/api/messaging/canned", new[] { "chats.view", "chats.send", "templates.manage" }),
+        ("/api/email-drafts", new[] { "chats.view", "chats.send" }),
         ("/api/messaging/contacts", new[] { "chats.view", "contacts.view" }),
         ("/api/messaging/contacts/{c}/conversation", new[] { "contacts.view", "chats.view" }),
         ("/api/messaging/timeline?phone=60100000777", new[] { "contacts.view", "chats.view" }),

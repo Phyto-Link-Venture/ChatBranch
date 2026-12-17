@@ -681,6 +681,19 @@ conversation route.
 | `assistant_delete_conversation` | Delete an Ask ChatBranch chat | write · **destructive** | signed in |
 | `assistant_delete_all_conversations` | Clear my Ask ChatBranch history | write · **destructive** | signed in |
 
+#### email_drafts (8)
+
+| Tool | What it does | Kind | Needs |
+|---|---|---|---|
+| `email_drafts_list` | List email drafts | read | `chats.view` or `chats.send` |
+| `email_drafts_get` | Read one email draft with its history | read | `chats.view` or `chats.send` |
+| `email_drafts_create` | Save email drafts (never sends) | write | `chats.send` |
+| `email_drafts_update` | Edit an email draft | write | `chats.send` |
+| `email_drafts_revert` | Revert an email draft to an earlier version | write | `chats.send` |
+| `email_drafts_delete` | Delete an email draft | write · **destructive** | `chats.send` |
+| `email_drafts_restore` | Restore a deleted email draft | write | `chats.send` |
+| `email_drafts_stop_sending` | Stop an approved email before it goes out | write | `chats.send` |
+
 <!-- tools:end -->
 
 ## Not available as tools
@@ -696,6 +709,7 @@ conversation route.
 | `POST /api/social/connect/whatsapp` | credential write: it stores provider/app secrets (tokens, passwords, API keys) — a person enters those in the dashboard; tools never carry secrets (a business's own Meta System User token for a managed WhatsApp connection — typed by a person, never by an assistant) |
 | `POST /api/social/phone-numbers/purchase` | spends the owner's money: buying a number starts a recurring monthly charge on their bill. A person decides that in the dashboard with the price in front of them (social_list_phone_numbers quotes it) |
 | `DELETE /api/social/phone-numbers/{id}` | irreversible: releasing a number returns it to the carrier pool and it cannot be taken back (any inbox on it stops working). A person confirms it in the dashboard by typing the number out |
+| `POST /api/email-drafts/approve` | sends email in the business's name: approving drafts is a person's click in the dashboard, never an AI's or an app's (the route also refuses API keys and connected apps — 403 session_only). Tools write, edit, delete and stop drafts (email_drafts_*) |
 | `POST /api/media/library` | binary upload (multipart): a person drops a file in from the dashboard or their phone. An AI caller asks for an upload link with media_create_upload and PUTs to it, then sends by file_id |
 | `GET /api/media/library/{fileId}/file` | binary file stream (media / audio) — tools return ids and metadata, the dashboard plays or downloads the file — media_list returns each file's id, name and type |
 | `GET /api/oauth/authorize/{request}` | connecting an AI app: a person approves it in their browser and manages their own connections — an AI acting as them must not be able to grant, read or revoke its own access |

@@ -450,6 +450,7 @@ public class QueueService
         job.SentMessageId = messageId;
         job.Attempts += 1;
         job.UpdatedAt = Now;
+        EmailDraftOutcomes.Settle(_db, job, JobStatus.Sent, messageId, "");
         ChatBranch.Data.Audit.AuditTrail.Add(_db, "queue.send", $"{job.Channel}:{job.ToAddress}",
             $"{job.Kind} job #{job.Id}{(messageId is int mid ? $" → message #{mid}" : "")}", actor: "queue",
             source: job.FlowRunId != null ? AuditSources.Flow : AuditSources.System, entityId: EntityOf(job));
@@ -463,6 +464,7 @@ public class QueueService
         job.LastError = error;
         job.Attempts += 1;
         job.UpdatedAt = Now;
+        EmailDraftOutcomes.Settle(_db, job, JobStatus.Failed, null, error);
         ChatBranch.Data.Audit.AuditTrail.Add(_db, "queue.failed", $"{job.Channel}:{job.ToAddress}",
             $"{job.Kind} job #{job.Id}: {error}", actor: "queue",
             source: job.FlowRunId != null ? AuditSources.Flow : AuditSources.System, entityId: EntityOf(job));
@@ -485,6 +487,7 @@ public class QueueService
         job.LastError = detail;
         job.Attempts += 1;
         job.UpdatedAt = Now;
+        EmailDraftOutcomes.Settle(_db, job, status, null, detail);
         _db.SaveChanges();
     }
 
