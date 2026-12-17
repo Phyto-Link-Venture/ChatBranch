@@ -39,6 +39,29 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.12.0',
+    date: '2026-12-17',
+    title: { en: 'Drafts on every channel, not only email', ms: 'Draf di setiap saluran, bukan e-mel sahaja', zh: '草稿支持所有渠道，不只是邮件' },
+    changes: [
+      {
+        kind: 'new',
+        text: {
+          en: 'Email drafts are now Message drafts: write drafts for WhatsApp, SMS, Messenger, Instagram, Telegram, LINE, Viber, WeChat, Zalo, TikTok, Douyin and website chat as well as email, then approve and send them together. Each one follows its channel’s own rules, such as WhatsApp’s 24-hour window and opt-outs, and shows why if it can’t be sent. Your existing email drafts are kept as they were.',
+          ms: 'Draf e-mel kini Draf mesej: tulis draf untuk WhatsApp, SMS, Messenger, Instagram, Telegram, LINE, Viber, WeChat, Zalo, TikTok, Douyin dan sembang laman web serta e-mel, kemudian luluskan dan hantar bersama. Setiap satu mengikut peraturan salurannya sendiri, seperti tempoh 24 jam WhatsApp dan permintaan berhenti melanggan, dan menunjukkan sebabnya jika tidak dapat dihantar. Draf e-mel sedia ada anda kekal seperti biasa.',
+          zh: '“邮件草稿”现已升级为“消息草稿”：除邮件外，还可以为 WhatsApp、短信、Messenger、Instagram、Telegram、LINE、Viber、微信、Zalo、TikTok、抖音和网站聊天撰写草稿，然后一起批准并发送。每条消息都遵循其渠道的规则，例如 WhatsApp 的 24 小时窗口和退订，无法发送时会说明原因。您现有的邮件草稿保持不变。',
+        },
+      },
+      {
+        kind: 'new',
+        text: {
+          en: 'A WhatsApp draft can carry an approved template, which is sent instead when the customer hasn’t written in the last 24 hours.',
+          ms: 'Draf WhatsApp boleh membawa templat yang diluluskan, yang dihantar sebagai ganti apabila pelanggan tidak menulis dalam 24 jam yang lalu.',
+          zh: 'WhatsApp 草稿可以附带一个已批准的模板，当客户在过去 24 小时内没有发消息时，会改为发送该模板。',
+        },
+      },
+    ],
+  },
+  {
     version: '1.11.0',
     date: '2026-12-17',
     title: { en: 'Email drafts you approve before they go out', ms: 'Draf e-mel yang anda luluskan sebelum dihantar', zh: '先审批再发送的邮件草稿' },

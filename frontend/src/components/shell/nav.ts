@@ -80,7 +80,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/chats', lbl: 'shell.nav.chats', Icon: MessageSquare, cap: 'chats.view', counter: 'waiting', keywords: 'inbox conversations messages whatsapp email' },
       { href: '/contacts', lbl: 'shell.nav.contacts', Icon: Users, alsoActive: ['/contacts/'], cap: 'contacts.view', keywords: 'customers people crm' },
       { href: '/bookings', lbl: 'shell.nav.bookings', Icon: CalendarCheck, cap: 'chats.view', keywords: 'appointments calendar booking schedule' },
-      { href: '/email-drafts', lbl: 'shell.nav.emailDrafts', Icon: MailCheck, cap: ['chats.view', 'chats.send'], keywords: 'email drafts outbox approve send bulk mail campaign draf emel lulus hantar 邮件 草稿 批准 发送' },
+      { href: '/message-drafts', lbl: 'shell.nav.messageDrafts', Icon: MailCheck, cap: ['chats.view', 'chats.send'], keywords: 'message drafts email whatsapp sms outbox approve send bulk campaign draf mesej emel lulus hantar 消息 邮件 草稿 批准 发送' },
       { href: '/assignments', lbl: 'shell.nav.assignments', Icon: ListChecks, cap: 'account_assignment.manage', keywords: 'routing sticky numbers' },
     ],
   },

@@ -29,6 +29,8 @@ const nextConfig = {
     return [
       { source: '/', destination: '/dashboard', permanent: false },
       { source: '/analytics', destination: '/dashboard', permanent: false },
+      // Email drafts became Message drafts (every channel) in 1.12.0
+      { source: '/email-drafts', destination: '/message-drafts', permanent: false },
     ]
   },
   // Security headers (docs/security.md). The CSP is what Next's app router
