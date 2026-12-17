@@ -22,7 +22,7 @@ export const shell: Dict<typeof source> = {
     aiBill: 'Penggunaan & perbelanjaan AI',
     tags: 'Tag',
     media: 'Perpustakaan media',
-    emailDrafts: 'Draf e-mel',
+    messageDrafts: 'Draf mesej',
     channels: 'Saluran',
     integrations: 'Aplikasi',
     users: 'Pengguna & peranan',

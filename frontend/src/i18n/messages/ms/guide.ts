@@ -581,21 +581,21 @@ export const guide: Dict<typeof source> = {
         },
       },
     },
-    emailDrafts: {
-      title: 'Draf e-mel',
-      intro: 'E-mel yang menunggu kelulusan anda.',
+    messageDrafts: {
+      title: 'Draf mesej',
+      intro: 'Mesej yang menunggu kelulusan anda.',
       steps: {
         s1: {
           title: 'Tiada yang dihantar sendiri',
-          body: 'E-mel yang ditulis lebih awal, oleh anda, aplikasi atau AI, menunggu di sini. Tiada yang dihantar sehingga seseorang yang dibenarkan menekan Lulus dan hantar.',
+          body: 'Mesej yang ditulis lebih awal, di mana-mana saluran, oleh anda, aplikasi atau AI, menunggu di sini. Tiada yang dihantar sehingga seseorang yang dibenarkan menekan Lulus dan hantar.',
         },
         s2: {
           title: 'Pilih yang hendak dihantar',
-          body: 'Tapis mengikut status, kumpulan atau peti mel, tandakan e-mel yang anda mahu, atau guna Pilih semua. Buka satu untuk membaca atau menyuntingnya dahulu.',
+          body: 'Tapis mengikut status, saluran, kumpulan atau akaun, tandakan mesej yang anda mahu, atau gunakan Pilih semua. Buka satu untuk membaca atau menyuntingnya dahulu.',
         },
         s3: {
           title: 'Lulus dan hantar',
-          body: 'Anda melihat berapa banyak e-mel yang akan dihantar dan dari peti mel mana sebelum mengesahkan. E-mel dihantar satu demi satu, dan setiap baris kemudian menunjukkan Dihantar, atau sebab ia gagal.',
+          body: 'Anda nampak berapa mesej keluar dan daripada akaun mana sebelum mengesahkan. Ia keluar satu demi satu mengikut peraturan setiap saluran, dan setiap baris kemudian menunjukkan Dihantar, atau sebab ia tidak dihantar.',
         },
       },
     },

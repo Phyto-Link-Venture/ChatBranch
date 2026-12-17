@@ -7,20 +7,23 @@ using Microsoft.EntityFrameworkCore;
 namespace ChatBranch.Data.Channels;
 
 /// <summary>
-/// Closes the loop between an approved <see cref="EmailDraft"/> and the outbound job that
+/// Closes the loop between an approved <see cref="MessageDraft"/> and the outbound job that
 /// carries it: when the queue finishes the job (sent, failed or cancelled), the draft
 /// takes the outcome. Called by <see cref="Flows.QueueService"/> just before it saves the
 /// job's own final state, so the two are written together.
 ///
 /// The truth wins over the job's label: a job the queue calls "sent" whose message the
-/// mail server refused, or which went to the sandbox because no mailbox is set up, leaves
-/// the draft FAILED with the reason — a person must never read "sent" for a mail that
+/// provider refused, or which went to the sandbox because no account is set up, leaves
+/// the draft FAILED with the reason — a person must never read "sent" for a message that
 /// never left the building.
 /// </summary>
-public static class EmailDraftOutcomes
+public static class MessageDraftOutcomes
 {
     /// <summary>The payload key an approved draft's job carries.</summary>
-    public const string PayloadKey = "email_draft_id";
+    public const string PayloadKey = "message_draft_id";
+
+    /// <summary>What a job queued before drafts covered every channel carries.</summary>
+    public const string LegacyPayloadKey = "email_draft_id";
 
     private static readonly Regex FailedPrefix = new(@"^\[send failed: (?<why>[^\]]*)\]", RegexOptions.Compiled);
 
@@ -32,10 +35,10 @@ public static class EmailDraftOutcomes
     {
         try
         {
-            if (AiGate.Num(job.Payload, PayloadKey) is not double raw) return;
+            if ((AiGate.Num(job.Payload, PayloadKey) ?? AiGate.Num(job.Payload, LegacyPayloadKey)) is not double raw) return;
             var id = (int)raw;
-            var draft = db.EmailDrafts.FirstOrDefault(d => d.Id == id && d.JobId == job.Id);
-            if (draft == null || draft.Status != EmailDraftStatus.Queued) return;
+            var draft = db.MessageDrafts.FirstOrDefault(d => d.Id == id && d.JobId == job.Id);
+            if (draft == null || draft.Status != MessageDraftStatus.Queued) return;
             var now = DateTime.UtcNow;
             draft.UpdatedAt = now;
 
@@ -49,48 +52,58 @@ public static class EmailDraftOutcomes
                 if (msg != null) draft.ThreadId = msg.ThreadId;
                 if (msg?.Status == "failed")
                 {
-                    draft.Status = EmailDraftStatus.Failed;
-                    draft.Error = Reason(msg.Error, msg.Text, "The mail server refused it.");
+                    draft.Status = MessageDraftStatus.Failed;
+                    draft.Error = Reason(msg.Error, msg.Text, "The channel refused it.");
                 }
                 else if (msg?.Status == "sandbox")
                 {
-                    draft.Status = EmailDraftStatus.Failed;
-                    draft.Error = "Nothing was sent: no mailbox is set up to send from, so ChatBranch only "
-                                  + "stored it (sandbox). Connect a mailbox on Channels, then send it again.";
+                    draft.Status = MessageDraftStatus.Failed;
+                    draft.Error = "Nothing was sent: no account is set up to send from on this channel, so "
+                                  + "ChatBranch only stored it (sandbox). Connect one on Channels, then send it again.";
                 }
                 else
                 {
-                    draft.Status = EmailDraftStatus.Sent;
+                    draft.Status = MessageDraftStatus.Sent;
                     draft.Error = "";
                     draft.SentAt = now;
                 }
             }
             else if (jobStatus == JobStatus.Failed)
             {
-                draft.Status = EmailDraftStatus.Failed;
+                draft.Status = MessageDraftStatus.Failed;
                 draft.Error = string.IsNullOrWhiteSpace(error) ? "The send failed." : AuditTrail.Cap(error, 500);
             }
             else
             {
                 // cancelled (or held): it never went out, so it is a draft again
-                draft.Status = EmailDraftStatus.Draft;
+                draft.Status = MessageDraftStatus.Draft;
                 draft.Error = "";
                 draft.JobId = null;
             }
 
             AuditTrail.Add(db, draft.Status switch
                 {
-                    EmailDraftStatus.Sent => "email_draft.sent",
-                    EmailDraftStatus.Failed => "email_draft.failed",
-                    _ => "email_draft.unqueued",
+                    MessageDraftStatus.Sent => "message_draft.sent",
+                    MessageDraftStatus.Failed => "message_draft.failed",
+                    _ => "message_draft.unqueued",
                 },
-                $"email_draft:{draft.Id}",
-                draft.Status == EmailDraftStatus.Sent
-                    ? $"to {draft.ToAddress}: {draft.Subject}"
-                    : $"to {draft.ToAddress}: {draft.Error}",
+                $"message_draft:{draft.Id}",
+                draft.Status == MessageDraftStatus.Sent
+                    ? $"{draft.Channel} to {draft.ToAddress}: {Summary(draft)}"
+                    : $"{draft.Channel} to {draft.ToAddress}: {draft.Error}",
                 actor: "queue", source: AuditSources.System, entityId: draft.EntityId);
         }
         catch { /* bookkeeping never costs a send */ }
+    }
+
+    /// <summary>A short line about what a draft says: the subject for an email, else the
+    /// start of its text (or its template's name).</summary>
+    public static string Summary(MessageDraft d)
+    {
+        if (d.Subject.Length > 0) return d.Subject;
+        var text = d.Body.Replace('\n', ' ').Trim();
+        if (text.Length == 0 && d.Template.Length > 0) return "(template)";
+        return text.Length > 80 ? text[..80] + "…" : text;
     }
 
     private static string Reason(string? error, string? text, string fallback)

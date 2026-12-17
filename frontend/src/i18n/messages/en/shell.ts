@@ -20,7 +20,7 @@ export const shell = {
     aiBill: 'AI usage & spending',
     tags: 'Tags',
     media: 'Media library',
-    emailDrafts: 'Email drafts',
+    messageDrafts: 'Message drafts',
     channels: 'Channels',
     integrations: 'Apps',
     users: 'Users & roles',

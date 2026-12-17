@@ -666,7 +666,7 @@ public static class Seed
             Console.Error.WriteLine($"[seed] {AppDbContext.ZernioAccountIndex} not created: {ex.Message}. "
                 + "Two rows of one channel mirror the same Zernio account — remove the extra one.");
         }
-        // email drafts that wait for a person's approval, and their version history
+        // message drafts that wait for a person's approval, and their version history
         AddTableIfMissing(db, "crm_emaildraft",
             "\"id\" INTEGER NOT NULL CONSTRAINT \"PK_crm_emaildraft\" PRIMARY KEY AUTOINCREMENT, "
             + "\"entity_id\" INTEGER NULL, \"account_id\" INTEGER NULL, \"to_address\" TEXT NOT NULL, "
@@ -686,6 +686,11 @@ public static class Seed
             + "\"label\" TEXT NOT NULL, \"account_id\" INTEGER NULL, \"edited_by\" TEXT NOT NULL, "
             + "\"note\" TEXT NOT NULL, \"created_at\" TEXT NOT NULL");
         AddIndexIfMissing(db, "ix_emaildraftversion_draft", "crm_emaildraftversion", "\"draft_id\", \"version\"");
+        // drafts on every channel (1.12.0): every row written before is an email draft
+        AddColumnIfMissing(db, "crm_emaildraft", "channel", "TEXT NOT NULL DEFAULT 'email'");
+        AddColumnIfMissing(db, "crm_emaildraft", "template", "TEXT NOT NULL DEFAULT ''");
+        AddColumnIfMissing(db, "crm_emaildraftversion", "channel", "TEXT NOT NULL DEFAULT 'email'");
+        AddColumnIfMissing(db, "crm_emaildraftversion", "template", "TEXT NOT NULL DEFAULT ''");
     }
 
     /// <summary>A partial UNIQUE index EnsureCreated() will never add to an existing

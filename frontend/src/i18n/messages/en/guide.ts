@@ -578,21 +578,21 @@ export const guide = {
         },
       },
     },
-    emailDrafts: {
-      title: 'Email drafts',
-      intro: 'Emails that wait for your approval.',
+    messageDrafts: {
+      title: 'Message drafts',
+      intro: 'Messages that wait for your approval.',
       steps: {
         s1: {
           title: 'Nothing goes out by itself',
-          body: 'Emails written ahead of time, by you, an app or the AI, wait here. Nothing is sent until someone with permission presses Approve and send.',
+          body: 'Messages written ahead of time, on any channel, by you, an app or the AI, wait here. Nothing is sent until someone with permission presses Approve and send.',
         },
         s2: {
           title: 'Pick the ones to send',
-          body: 'Filter by status, batch or mailbox, tick the emails you want, or use Select all. Open one to read or edit it first.',
+          body: 'Filter by status, channel, batch or account, tick the messages you want, or use Select all. Open one to read or edit it first.',
         },
         s3: {
           title: 'Approve and send',
-          body: 'You see how many emails go out and from which mailbox before you confirm. They leave one by one, and each row then shows Sent, or why it failed.',
+          body: 'You see how many messages go out and from which accounts before you confirm. They leave one by one under each channel’s own rules, and each row then shows Sent, or why it was not sent.',
         },
       },
     },
