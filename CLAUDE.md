@@ -1964,6 +1964,15 @@ When you fix one of these, update this table, `README.md` and
   billing, `PlanUsageCard.tsx` on Billing, Channels and Users. MCP
   `billing_get_plan_limits`, `billing_get_plan_usage`,
   `billing_set_plan_limit_override`; `billing_save_price_book` takes `limits`.
+- **Monthly plans sold online** (`Data/Ai/PlanSubscriptions.cs`, `Endpoints/PlanSubscriptionEndpoints.cs`,
+  `Workers/PlanSubscriptionWorker.cs` — `PLAN_SYNC_WORKER=0` off; `components/billing/PlanSubscriptionCard.tsx`;
+  tests `PlanSubscriptionTests`; operator notes in `docs/stripe-topups.md`). Active `flat` price books are for
+  sale as Stripe subscriptions (Checkout `mode = subscription`, price_data recurring monthly). Paid → the price
+  book is ASSIGNED to the company (`AiPriceBookAssignment` + `SyncTerms`, so plan limits follow) and a self
+  sign-up's AI cap is lifted; ended → the assignment goes and the cap comes back. The one Stripe webhook routes
+  subscription-mode checkouts, `customer.subscription.*` and `invoice.*` here (`PlanSubscriptions.IsPlanEvent`),
+  everything else to AI-credit top-ups; the worker re-reads Stripe so no extra events are needed. Self sign-up
+  carries `?plan=` (`crm_signuprequest.plan`) to `/billing?choose=<plan>` after the first sign-in.
 - **Integrations** (`/integrations`, `/api/integrations/*`,
   `ChatBranch.Data/Integrations/`). `Integration` is `ChannelAccount`'s twin:
   creds in a JSON column that **never leaves the server unmasked**, `Config` for

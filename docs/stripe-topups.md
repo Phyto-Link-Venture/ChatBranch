@@ -92,3 +92,31 @@ Postgres, its own key file) with Stripe's test cards and the FPX test bank.
   so credit is delayed, not lost.
 - The webhook is idempotent: re-sending any event from the Stripe dashboard is
   safe.
+
+## Monthly plans (subscriptions)
+
+The same Stripe account also sells the organization's **flat-priced, active price
+books** (Starter, Growth, Pro…) as monthly subscriptions: **/billing → Monthly
+plan** (`billing.topup` or `billing.manage`), `PlanSubscriptionEndpoints` +
+`Data/Ai/PlanSubscriptions.cs`, tables `crm_plansubscription` and
+`crm_planinvoice`. The price charged is the price book's flat amount + monthly
+fee in the billing currency; changing a price book's price applies to new
+checkouts only (Stripe keeps charging a running subscription what it started at).
+
+- **Paid** (`checkout.session.completed`, `mode = subscription`): the price book is
+  ASSIGNED to the company, so its plan limits apply at once; a self-signed-up
+  company's starting AI cap is lifted (and put back if the plan ends).
+- **Renewals and receipts**: every Stripe invoice is kept (`crm_planinvoice`) with its
+  hosted receipt link, and the buyer gets a receipt email through Settings → System
+  email. A failed renewal moves the plan to *past due* (kept while Stripe retries);
+  `customer.subscription.deleted` / `unpaid` ends it and removes the assignment.
+- **Cancel / resume** set `cancel_at_period_end`; **plan change** opens a checkout for
+  the new plan on the same Stripe customer and cancels the old subscription (prorated)
+  once the new one is paid.
+- **No extra webhook events are required**: `PlanSubscriptionWorker` re-reads running
+  subscriptions every 6 hours and open checkouts every 5 minutes, and the billing page
+  re-reads when the buyer comes back from Stripe. Adding `customer.subscription.updated`,
+  `customer.subscription.deleted`, `invoice.paid` and `invoice.payment_failed` to the
+  webhook only makes those changes show up instantly.
+- Optional, Stripe dashboard: *Settings → Customer emails* can also send Stripe's own
+  receipts, and *Billing → Revenue recovery* sets how many times a failed renewal is retried.

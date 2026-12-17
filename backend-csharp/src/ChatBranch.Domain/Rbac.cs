@@ -155,6 +155,9 @@ public class SignupRequest
     /// <summary>The login and company it created (null until used).</summary>
     public int? UserId { get; set; }
     public int? EntityId { get; set; }
+    /// <summary>The plan picked on the website (a price book slug, "" = none): the new
+    /// company is sent to that plan's checkout once it has signed in.</summary>
+    public string Plan { get; set; } = "";
 }
 
 public static class PasswordTokenPurposes

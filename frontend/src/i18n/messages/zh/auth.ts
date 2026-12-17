@@ -36,6 +36,7 @@ export const auth: Dict<typeof source> = {
     back: '返回登录',
   },
   signup: {
+    planPicked: '您的套餐：{plan}，每月 {price}。确认邮箱并登录后即可刷卡付款。',
     eyebrow: '新账号',
     title: '创建您的账号',
     subtitle: '为您的公司开通 ChatBranch。我们会通过邮件发送设置密码的链接。',

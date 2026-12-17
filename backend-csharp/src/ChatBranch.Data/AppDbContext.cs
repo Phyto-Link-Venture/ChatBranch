@@ -98,6 +98,8 @@ public class AppDbContext : DbContext
     public DbSet<AiCreditEntry> AiCreditEntries => Set<AiCreditEntry>();
     // crm — buying credit (Stripe Checkout top-ups), promotions, and Stripe webhook dedupe
     public DbSet<AiCreditPayment> AiCreditPayments => Set<AiCreditPayment>();
+    public DbSet<PlanSubscription> PlanSubscriptions => Set<PlanSubscription>();
+    public DbSet<PlanInvoice> PlanInvoices => Set<PlanInvoice>();
     public DbSet<AiCreditOffer> AiCreditOffers => Set<AiCreditOffer>();
     public DbSet<StripeEvent> StripeEvents => Set<StripeEvent>();
     // crm — AI price books: named plans and the entities each one prices
@@ -299,6 +301,20 @@ public class AppDbContext : DbContext
             .HasDatabaseName("ix_aicreditpayment_entity_status");
         b.Entity<AiCreditPayment>().HasIndex(p => p.PaymentIntentId)
             .HasDatabaseName("ix_aicreditpayment_intent");
+        // ---- monthly plan subscriptions (Data/Ai/PlanSubscriptions.cs) ----
+        b.Entity<PlanSubscription>().ToTable("crm_plansubscription");
+        b.Entity<PlanSubscription>().HasIndex(p => p.Uuid).IsUnique()
+            .HasFilter("\"uuid\" <> ''").HasDatabaseName("uniq_plansubscription_uuid");
+        b.Entity<PlanSubscription>().HasIndex(p => p.SessionId).IsUnique()
+            .HasFilter("\"session_id\" <> ''").HasDatabaseName("uniq_plansubscription_session");
+        b.Entity<PlanSubscription>().HasIndex(p => p.SubscriptionId)
+            .HasDatabaseName("ix_plansubscription_sub");
+        b.Entity<PlanSubscription>().HasIndex(p => new { p.EntityId, p.Status })
+            .HasDatabaseName("ix_plansubscription_entity_status");
+        b.Entity<PlanInvoice>().ToTable("crm_planinvoice");
+        b.Entity<PlanInvoice>().HasIndex(p => p.InvoiceId).IsUnique()
+            .HasFilter("\"invoice_id\" <> ''").HasDatabaseName("uniq_planinvoice_invoice");
+        b.Entity<PlanInvoice>().HasIndex(p => p.EntityId).HasDatabaseName("ix_planinvoice_entity");
         b.Entity<AiCreditOffer>().ToTable("crm_aicreditoffer");
         b.Entity<AiCreditOffer>().HasIndex(o => o.Slug).IsUnique()
             .HasFilter("\"slug\" <> ''")

@@ -6,7 +6,7 @@ import { AlertCircle, Loader2, MailCheck } from 'lucide-react'
 import { API } from '@/lib/apiBase'
 import { Logo } from '@/components/shell/Logo'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
-import { useI18n, useT, type MessageKey } from '@/i18n'
+import { useFormat, useI18n, useT, type MessageKey } from '@/i18n'
 
 const INPUT =
   'h-11 w-full rounded-lg border border-line-strong bg-card px-3 text-[14px] text-text-primary outline-none transition-colors placeholder:text-text-faint focus:border-text-primary'
@@ -41,14 +41,23 @@ export default function SignupPage() {
   const [website, setWebsite] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<{ text: string; field?: string } | null>(null)
+  // the plan picked on the website (?plan=growth): carried through sign-up to its checkout
+  const [plan, setPlan] = useState<{ slug: string; label: string; price: number; currency: string } | null>(null)
+  const f = useFormat()
 
   useEffect(() => {
     let cancelled = false
     fetch(`${API}/auth/signup`)
       .then(async (res) => {
         if (cancelled) return
-        const data = (await res.json().catch(() => ({}))) as { enabled?: boolean }
+        const data = (await res.json().catch(() => ({}))) as {
+          enabled?: boolean
+          plans?: { slug: string; label: string; price: number; currency: string }[]
+        }
         setState({ kind: res.ok && data.enabled ? 'form' : 'closed' })
+        const wanted = (new URLSearchParams(window.location.search).get('plan') ?? '').trim().toLowerCase()
+        const offer = wanted ? data.plans?.find((p) => p.slug === wanted) : undefined
+        if (offer) setPlan(offer)
       })
       .catch(() => !cancelled && setState({ kind: 'closed' }))
     return () => {
@@ -64,7 +73,14 @@ export default function SignupPage() {
       const res = await fetch(`${API}/auth/signup`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ company: company.trim(), username: username.trim(), email: email.trim(), locale, website }),
+        body: JSON.stringify({
+          company: company.trim(),
+          username: username.trim(),
+          email: email.trim(),
+          locale,
+          website,
+          plan: plan?.slug ?? '',
+        }),
       })
       const data = (await res.json().catch(() => ({}))) as { code?: string; field?: string; detail?: string; email?: string }
       if (res.ok) {
@@ -135,6 +151,11 @@ export default function SignupPage() {
               {t('auth.signup.title')}
             </h1>
             <p className="mt-1.5 text-[13.5px] text-text-muted">{t('auth.signup.subtitle')}</p>
+            {plan && (
+              <p className="mt-3 rounded-lg bg-fill-subtle px-3 py-2 text-[13px] text-text-high">
+                {t('auth.signup.planPicked', { plan: plan.label, price: f.currency(plan.price, plan.currency) })}
+              </p>
+            )}
             <div className="mt-5 border-t border-text-primary/80" />
 
             <label className="mt-6 block">

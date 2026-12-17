@@ -34,8 +34,16 @@ public static class SignupEndpoints
 {
     public static void MapSignupEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/auth/signup", (ScopingService sc) =>
-            Results.Ok(new { enabled = SelfSignup.Enabled(sc) })).AllowAnonymous();
+        // the plans for sale ride along, so the form can show the one picked on the website
+        app.MapGet("/api/auth/signup", (AppDbContext db, ScopingService sc) =>
+        {
+            var enabled = SelfSignup.Enabled(sc);
+            var plans = new List<object>();
+            if (enabled)
+                try { plans = PlanSubscriptions.ForSale(db, sc).Select(PlanSubscriptionEndpoints.OfferJson).ToList(); }
+                catch { /* the form works without them */ }
+            return Results.Ok(new { enabled, plans });
+        }).AllowAnonymous();
 
         app.MapPost("/api/auth/signup", async (JsonElement body, HttpContext ctx, AppDbContext db,
             ScopingService sc, SecurityOptions security, IEmailTransport transport) =>
@@ -45,6 +53,9 @@ public static class SignupEndpoints
             var username = Str(body, "username").Trim();
             var email = Str(body, "email").Trim();
             var locale = Str(body, "locale");
+            // the plan picked on the website: kept only when it is really for sale
+            var planSlug = AiPriceBooks.NormalizeSlug(Str(body, "plan"));
+            if (planSlug.Length > 0 && !PlanSubscriptions.ForSale(db, sc).Any(o => o.Slug == planSlug)) planSlug = "";
             var accepted = Results.Json(new { ok = true, email = SystemEmail.MaskEmail(email) }, statusCode: 202);
 
             if (company.Length < SelfSignup.CompanyMin || company.Length > SelfSignup.CompanyMax)
@@ -91,7 +102,7 @@ public static class SignupEndpoints
             var row = new SignupRequest
             {
                 CompanyName = company, Username = username, Email = email, TokenHash = SelfSignup.Hash(token),
-                Ip = ip, CreatedAt = now, ExpiresAt = now.AddHours(SelfSignup.LinkHours),
+                Ip = ip, CreatedAt = now, ExpiresAt = now.AddHours(SelfSignup.LinkHours), Plan = planSlug,
                 // an address that already has a login gets a "you have an account" email; the
                 // row only counts towards the limits, its link is never sent
                 UsedAt = existing != null ? now : null,
@@ -142,6 +153,7 @@ public static class SignupEndpoints
                 company = req.CompanyName,
                 email = SystemEmail.MaskEmail(req.Email),
                 purpose = "signup",
+                plan = req.Plan,
                 expires_at = PasswordLinks.Utc(req.ExpiresAt),
                 password_min_length = security.RealInstall ? security.PasswordMinLength : PasswordPolicy.DemoMinLength,
                 password_policy = security.RealInstall ? "strict" : "demo",
@@ -177,7 +189,13 @@ public static class SignupEndpoints
                     _ => Results.Json(new { detail = "Sign-up isn't available on this server.", code = error }, statusCode: 503),
                 };
             await SelfSignup.NotifyAdminsAsync(db, done);
-            return Results.Json(new { ok = true, username = done.User.Username, company = done.Company.Name }, statusCode: 201);
+            return Results.Json(new
+            {
+                ok = true, username = done.User.Username, company = done.Company.Name,
+                // where to go once signed in: the plan's checkout on the Billing page
+                plan = req.Plan,
+                next = req.Plan.Length > 0 ? "/billing?choose=" + Uri.EscapeDataString(req.Plan) : "/billing?choose=",
+            }, statusCode: 201);
         }).AllowAnonymous();
 
         // ---- the switch (Settings → Security) ----

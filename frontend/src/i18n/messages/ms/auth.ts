@@ -36,6 +36,7 @@ export const auth: Dict<typeof source> = {
     back: 'Kembali ke log masuk',
   },
   signup: {
+    planPicked: 'Pelan anda: {plan}, {price} sebulan. Anda akan membayar dengan kad selepas mengesahkan e-mel dan log masuk.',
     eyebrow: 'Akaun baharu',
     title: 'Cipta akaun anda',
     subtitle: 'Sediakan ChatBranch untuk syarikat anda. Kami akan e-melkan pautan untuk memilih kata laluan anda.',

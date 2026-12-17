@@ -593,6 +593,34 @@ public static class Seed
             + "\"status\" TEXT NOT NULL, \"payment_id\" INTEGER NULL, \"amount_minor\" INTEGER NOT NULL, "
             + "\"detail\" TEXT NOT NULL, \"received_at\" TEXT NOT NULL, \"processed_at\" TEXT NULL");
         AddUniqueIndexIfMissing(db, "uniq_stripeevent_event", "crm_stripeevent", "\"event_id\"", "\"event_id\" <> ''");
+        // monthly plan subscriptions (Data/Ai/PlanSubscriptions.cs) + their invoices (receipts)
+        AddTableIfMissing(db, "crm_plansubscription",
+            "\"id\" INTEGER NOT NULL CONSTRAINT \"PK_crm_plansubscription\" PRIMARY KEY AUTOINCREMENT, "
+            + "\"uuid\" TEXT NOT NULL, \"entity_id\" INTEGER NOT NULL, \"plan_slug\" TEXT NOT NULL, "
+            + "\"plan_label\" TEXT NOT NULL, \"mode\" TEXT NOT NULL, \"amount_minor\" INTEGER NOT NULL, "
+            + "\"currency\" TEXT NOT NULL, \"status\" TEXT NOT NULL, \"stripe_status\" TEXT NOT NULL, "
+            + "\"status_detail\" TEXT NOT NULL, \"session_id\" TEXT NOT NULL, \"checkout_url\" TEXT NOT NULL, "
+            + "\"customer_id\" TEXT NOT NULL, \"subscription_id\" TEXT NOT NULL, \"cancel_at_period_end\" INTEGER NOT NULL, "
+            + "\"current_period_end\" TEXT NULL, \"lifted_ai_cap\" REAL NULL, \"replaces_id\" INTEGER NULL, "
+            + "\"created_by_user_id\" INTEGER NULL, \"created_by\" TEXT NOT NULL, \"last_event_id\" TEXT NOT NULL, "
+            + "\"last_synced_at\" TEXT NULL, \"created_at\" TEXT NOT NULL, \"updated_at\" TEXT NOT NULL, "
+            + "\"started_at\" TEXT NULL, \"ended_at\" TEXT NULL");
+        AddUniqueIndexIfMissing(db, "uniq_plansubscription_uuid", "crm_plansubscription", "\"uuid\"", "\"uuid\" <> ''");
+        AddUniqueIndexIfMissing(db, "uniq_plansubscription_session", "crm_plansubscription", "\"session_id\"",
+            "\"session_id\" <> ''");
+        AddIndexIfMissing(db, "ix_plansubscription_sub", "crm_plansubscription", "\"subscription_id\"");
+        AddIndexIfMissing(db, "ix_plansubscription_entity_status", "crm_plansubscription", "\"entity_id\", \"status\"");
+        AddTableIfMissing(db, "crm_planinvoice",
+            "\"id\" INTEGER NOT NULL CONSTRAINT \"PK_crm_planinvoice\" PRIMARY KEY AUTOINCREMENT, "
+            + "\"subscription_row_id\" INTEGER NOT NULL, \"entity_id\" INTEGER NOT NULL, \"invoice_id\" TEXT NOT NULL, "
+            + "\"number\" TEXT NOT NULL, \"status\" TEXT NOT NULL, \"amount_minor\" INTEGER NOT NULL, "
+            + "\"currency\" TEXT NOT NULL, \"hosted_url\" TEXT NOT NULL, \"pdf_url\" TEXT NOT NULL, "
+            + "\"period_start\" TEXT NULL, \"period_end\" TEXT NULL, \"paid_at\" TEXT NULL, "
+            + "\"receipt_sent_at\" TEXT NULL, \"created_at\" TEXT NOT NULL, \"updated_at\" TEXT NOT NULL");
+        AddUniqueIndexIfMissing(db, "uniq_planinvoice_invoice", "crm_planinvoice", "\"invoice_id\"", "\"invoice_id\" <> ''");
+        AddIndexIfMissing(db, "ix_planinvoice_entity", "crm_planinvoice", "\"entity_id\"");
+        // the plan picked on the website, carried through self sign-up
+        AddColumnIfMissing(db, "crm_signuprequest", "plan", "TEXT NOT NULL DEFAULT ''");
         // each company's update choice (Domain/Releases.cs)
         AddTableIfMissing(db, "crm_updatepolicy",
             "\"id\" INTEGER NOT NULL CONSTRAINT \"PK_crm_updatepolicy\" PRIMARY KEY AUTOINCREMENT, "

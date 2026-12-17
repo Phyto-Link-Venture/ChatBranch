@@ -122,6 +122,7 @@ public class PermissionGatesTests : IClassFixture<ApiFactory>
         ("/api/billing/ai/quotas", new[] { "billing.view", "billing.manage" }),
         ("/api/billing/ai/credit", new[] { "billing.view", "billing.manage" }),
         ("/api/billing/ai/credit/topup", new[] { "billing.topup", "billing.manage" }),
+        ("/api/billing/plan", new[] { "billing.topup", "billing.manage" }),
         ("/api/billing/ai/credit/offers", new[] { "billing.manage" }),
         ("/api/billing/ai/price-books", new[] { "billing.manage" }),
         ("/api/billing/plan-limits", new[] { "billing.manage" }),
