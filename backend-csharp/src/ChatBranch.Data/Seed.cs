@@ -446,6 +446,9 @@ public static class Seed
         AddColumnIfMissing(db, "crm_message", "sender_key", "TEXT NOT NULL DEFAULT ''");
         AddColumnIfMissing(db, "crm_message", "sender_name", "TEXT NOT NULL DEFAULT ''");
         AddColumnIfMissing(db, "crm_message", "sender_phone", "TEXT NOT NULL DEFAULT ''");
+        // which program an outbound message came from (Channels/MessageOrigin.cs)
+        AddColumnIfMissing(db, "crm_message", "origin", "TEXT NOT NULL DEFAULT ''");
+        AddColumnIfMissing(db, "crm_message", "origin_name", "TEXT NOT NULL DEFAULT ''");
         // two-way email: the IMAP sync's UID cursor per (mailbox, folder) — Channels/ImapSync.cs
         AddTableIfMissing(db, "crm_mailboxcursor",
             "\"id\" INTEGER NOT NULL CONSTRAINT \"PK_crm_mailboxcursor\" PRIMARY KEY AUTOINCREMENT, "

@@ -299,6 +299,10 @@ GROUP conversation — WhatsApp's full participant jid `…@s.whatsapp.net` / `�
 a Telegram user id, a LINE userId; the name the channel showed; the phone digits
 when known. `''` on every 1:1 message — a 1:1 thread's author is the thread itself.
 `Channels/GroupChats.cs`; payload `sender: {id, name, phone|null}`) ·
+`origin` (`api`\|`mcp`\|`assistant`\|`flow`, `''` = no program: a person in the
+dashboard, the AI, the phone, an older row) / `origin_name` (the API key's, connected
+app's or journey's name) — which program sent an outbound message
+(`Channels/MessageOrigin.cs`; payload `origin: {via, name}`) ·
 `created_at` (provider timestamp for inbound). **Unique**
 `(thread_id, external_id)` where `external_id <> ''`
 (`uniq_message_thread_external_id`) — the webhook-redelivery guarantee — and

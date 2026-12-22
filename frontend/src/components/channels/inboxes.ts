@@ -780,6 +780,12 @@ export async function loadInboxes(entityQ = ''): Promise<InboxesSnapshot> {
 
 /** Remove an inbox through its own endpoint. */
 export async function deleteInbox(inbox: Inbox): Promise<void> {
+  if (inbox.viaZernio) {
+    // a managed connection (a WhatsApp number included) is disconnected through its own route —
+    // the plain ones answer 409; one its connection service already dropped is simply removed
+    await api(`social/accounts/${inbox.id}`, { method: 'DELETE' })
+    return
+  }
   if (isWaKind(inbox.kind) && !inbox.msg) {
     // best-effort unpair first — the account row goes regardless
     if (inbox.kind === 'wa_qr')
@@ -800,12 +806,6 @@ export async function deleteInbox(inbox: Inbox): Promise<void> {
       method: 'PUT',
       body: JSON.stringify({ sip_username: '', sip_password: '', termination_uri: '' }),
     })
-    return
-  }
-  if (inbox.viaZernio && inbox.msg) {
-    // a managed connection is disconnected through its own route (the plain one answers 409);
-    // one its connection service already dropped is simply removed there too
-    await api(`social/accounts/${inbox.id}`, { method: 'DELETE' })
     return
   }
   await api(`messaging/accounts/${inbox.id}`, { method: 'DELETE' })

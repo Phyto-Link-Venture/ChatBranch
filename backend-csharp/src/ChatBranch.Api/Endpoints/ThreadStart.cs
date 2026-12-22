@@ -48,7 +48,14 @@ internal static class ThreadStart
                     Why.OutOfScope);
             var accountEntity = await db.ChannelAccounts.AsNoTracking().Where(a => a.Id == accountId)
                 .Select(a => a.EntityId).FirstOrDefaultAsync();
-            return new Place(null, byAccount, accountEntity);
+            // a number shared from above: the chat is the branch's that starts it — the one the
+            // request names, else a bound caller's own
+            var reach = ShellScope.BoundEntityIds(db, sc, me);
+            var named = string.IsNullOrWhiteSpace(entityHint) ? null : await InboxEndpoints.EntityId(db, entityHint.Trim());
+            if (named is int n && sc.CompanyOf(n) == byAccount && (reach == null || reach.Contains(n)))
+                return new Place(null, byAccount, n);
+            return new Place(null, byAccount,
+                reach != null && accountEntity is int ae && !reach.Contains(ae) ? RootIn(byAccount) : accountEntity);
         }
         // 2. what the request names
         if (!string.IsNullOrWhiteSpace(entityHint))

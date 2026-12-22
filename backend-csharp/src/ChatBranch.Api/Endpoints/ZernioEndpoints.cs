@@ -544,13 +544,20 @@ public static partial class ZernioEndpoints
         app.MapDelete("/api/social/accounts/{id}", async (string id, AppDbContext db, ScopingService sc,
             ClaimsPrincipal me, IZernioClient zernio) =>
         {
-            if (!zernio.IsConfigured) return NotConfigured(zernio);
             var row = await FindAccount(db, id);
-            if (row == null) return Results.Json(new { detail = "Managed account not found." }, statusCode: 404);
+            if (row == null)
+                return zernio.IsConfigured
+                    ? Results.Json(new { detail = "Managed account not found." }, statusCode: 404)
+                    : NotConfigured(zernio);
             if (ShellScope.ObjectScopeError(db, sc, me, row.EntityId) is { } outside) return outside;
-            var r = await zernio.DeleteAccountAsync(row.ExternalId);
-            if (!r.Ok && r.Status != 404)
-                return Results.Json(new { detail = r.Error, code = "zernio_error" }, statusCode: 502);
+            // already disconnected over there: only our inbox is left to remove
+            if (ZernioKeys.Cfg(row, ZernioKeys.StatusKey) != "removed")
+            {
+                if (!zernio.IsConfigured) return NotConfigured(zernio);
+                var r = await zernio.DeleteAccountAsync(row.ExternalId);
+                if (!r.Ok && r.Status != 404)
+                    return Results.Json(new { detail = r.Error, code = "zernio_error" }, statusCode: 502);
+            }
             var label = $"{row.Channel}:{row.Name}";
             // its conversations stay (back in sandbox), like any deleted inbox
             foreach (var each in await db.ChannelAccounts.Where(a => a.Provider == Providers.Zernio

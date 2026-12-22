@@ -226,6 +226,11 @@ public class InboundProcessor
             catch { /* the refusal stands; the audit row is best-effort */ }
             return;
         }
+        // the customer chose the new number, so a chat filed by its old number follows it; one a
+        // branch holds through a shared number stays the branch's (ScopingService.ThreadEntity)
+        var oldEntity = _db.ChannelAccounts.AsNoTracking().Where(a => a.Id == thread.AccountId)
+            .Select(a => a.EntityId).FirstOrDefault();
+        if (account.EntityId is int target && thread.EntityId == oldEntity) thread.EntityId = target;
         thread.AccountId = aid;
         thread.Account = account;
         _scoping.SyncThreadEntity(thread, save: false);

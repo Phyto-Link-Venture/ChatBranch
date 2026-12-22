@@ -39,6 +39,37 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.13.0',
+    date: '2026-12-22',
+    title: { en: 'One WhatsApp number shared with your branches', ms: 'Satu nombor WhatsApp dikongsi dengan cawangan anda', zh: '一个 WhatsApp 号码，与分店共用' },
+    changes: [
+      {
+        kind: 'new',
+        text: {
+          en: 'The chat now shows where a message came from when a person didn’t type it: the name of the API key or AI app that sent it, or the journey. When branches share head office’s WhatsApp number, the chat also shows which branch the conversation belongs to.',
+          ms: 'Sembang kini menunjukkan dari mana mesej datang apabila bukan ditaip oleh seseorang: nama kunci API atau aplikasi AI yang menghantarnya, atau perjalanan. Apabila cawangan berkongsi nombor WhatsApp ibu pejabat, sembang juga menunjukkan perbualan itu milik cawangan mana.',
+          zh: '当消息不是由人工输入时，聊天中会显示它的来源：发送它的 API 密钥或 AI 应用的名称，或对应的客户旅程。当分店共用总部的 WhatsApp 号码时，聊天还会显示该对话属于哪家分店。',
+        },
+      },
+      {
+        kind: 'fixed',
+        text: {
+          en: 'A branch that sends through its head office’s number keeps its own conversations. Before, the conversation moved to head office after the first message and the branch could no longer open it or send again.',
+          ms: 'Cawangan yang menghantar melalui nombor ibu pejabat kini mengekalkan perbualannya sendiri. Sebelum ini, perbualan berpindah ke ibu pejabat selepas mesej pertama dan cawangan tidak lagi dapat membukanya atau menghantar semula.',
+          zh: '分店通过总部号码发送消息时，对话会保留在分店名下。此前，发送第一条消息后对话会转到总部，分店无法再打开或继续发送。',
+        },
+      },
+      {
+        kind: 'fixed',
+        text: {
+          en: 'A WhatsApp number connected as a managed connection can be deleted from the Channels page, including one that is already disconnected. Its conversations stay.',
+          ms: 'Nombor WhatsApp yang disambungkan sebagai sambungan terurus boleh dipadam dari halaman Saluran, termasuk yang sudah terputus. Perbualannya kekal.',
+          zh: '以托管连接方式接入的 WhatsApp 号码现在可以在渠道页面删除，包括已断开的号码。其对话会保留。',
+        },
+      },
+    ],
+  },
+  {
     version: '1.12.0',
     date: '2026-12-17',
     title: { en: 'Drafts on every channel, not only email', ms: 'Draf di setiap saluran, bukan e-mel sahaja', zh: '草稿支持所有渠道，不只是邮件' },

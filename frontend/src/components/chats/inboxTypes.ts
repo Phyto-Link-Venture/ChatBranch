@@ -154,6 +154,14 @@ export interface UiMessage {
   email_part_of?: number | null
   /** Group chats: who wrote this inbound message (absent on 1:1 chats and outbound). */
   sender?: UiSender | null
+  /** The program that sent it: an API key, a connected AI app, Ask ChatBranch or a journey (absent = none). */
+  origin?: UiOrigin | null
+}
+
+export interface UiOrigin {
+  via: 'api' | 'mcp' | 'assistant' | 'flow'
+  /** The key's / app's / journey's name ('' = unnamed). */
+  name: string
 }
 
 /** The author of an inbound group message. */
@@ -392,6 +400,8 @@ export interface UiAccount {
   name: string
   channel?: string
   provider?: string
+  /** The entity the number belongs to (slug; null = the whole organization). */
+  entity?: string | null
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -504,5 +514,13 @@ export const senderTone = (id: string) => {
 }
 
 /** How a group sender is labelled: their name, else +phone, else "Group member". */
+/** "Sent by ONEL (API)": which program sent a message. */
+export const originLabel = (t: TFunction, o: UiOrigin) =>
+  o.via === 'assistant'
+    ? t('chats.page.origin.assistant')
+    : o.name
+      ? t(`chats.page.origin.${o.via}`, { name: o.name })
+      : t(`chats.page.origin.${o.via}Unnamed`)
+
 export const senderLabel = (t: TFunction, s: UiSender | null | undefined) =>
   s?.name?.trim() || (s?.phone ? (s.phone.startsWith('+') ? s.phone : `+${s.phone}`) : t('chats.group.member'))

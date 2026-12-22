@@ -502,6 +502,15 @@ export const chats = {
     hideNotes: 'Hide private notes ({count})',
     fromPhone: 'Sent from the phone',
     fromMailApp: 'Sent from the mail app',
+    origin: {
+      api: 'Sent by {name} (API)',
+      apiUnnamed: 'Sent by an API key',
+      mcp: 'Sent by {name} (AI app)',
+      mcpUnnamed: 'Sent by an AI app',
+      assistant: 'Sent through Ask ChatBranch',
+      flow: 'Journey: {name}',
+      flowUnnamed: 'Sent by a journey',
+    },
     recalled: {
       erased: 'This message was deleted',
       erasedOurs: 'Deleted from the phone',

@@ -177,6 +177,14 @@ public class Message
     /// <summary>The participant's phone digits when the channel told us ("" = unknown — a
     /// WhatsApp <c>@lid</c> participant often has none).</summary>
     public string SenderPhone { get; set; } = "";
+    /// <summary>
+    /// The PROGRAM an outbound message came from (<c>Channels/MessageOrigin.cs</c>): <c>api</c>
+    /// (an API key), <c>mcp</c> (an AI app), <c>assistant</c> (Ask ChatBranch) or <c>flow</c> (a
+    /// journey). "" = none of them: a person in the dashboard, the AI, the phone, an older row.
+    /// </summary>
+    public string Origin { get; set; } = "";
+    /// <summary>What that program is called: the API key's / connected app's name, the journey's ("" = unnamed).</summary>
+    public string OriginName { get; set; } = "";
     public DateTime CreatedAt { get; set; }
 }
 

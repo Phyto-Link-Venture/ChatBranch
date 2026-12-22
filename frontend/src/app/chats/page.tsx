@@ -71,6 +71,7 @@ import {
   threadLogo,
   rowToSummary,
   sameThread,
+  originLabel,
   senderLabel,
   senderTone,
   threadApi,
@@ -818,6 +819,12 @@ function ChatsPage() {
   const quickReplyEntity = active
     ? (threads.find((x) => sameThread(x, active))?.entity ?? null)
     : null
+  // a number shared with branches: say which branch this conversation is
+  const numberEntity = active?.account_id ? waAccounts.find((a) => a.id === String(active.account_id))?.entity : undefined
+  const sharedWith =
+    quickReplyEntity && numberEntity !== undefined && numberEntity !== quickReplyEntity
+      ? (entities.find((e) => e.slug === quickReplyEntity)?.name ?? null)
+      : null
   useEffect(() => {
     const p = new URLSearchParams()
     if (quickReplyContactId) p.set('contact_id', String(quickReplyContactId))
@@ -1978,6 +1985,7 @@ function ChatsPage() {
                           {t('chats.page.via', {
                             name: waAccounts.find((a) => a.id === String(active.account_id))?.name ?? `#${active.account_id}`,
                           })}
+                          {sharedWith && ` · ${sharedWith}`}
                         </>
                       )}
                     </span>
@@ -2422,6 +2430,11 @@ function ChatsPage() {
                           ) : (
                             <div className="my-2">
                               <CenterNote>{t('chats.page.systemNote', { text: m.text, time: timeShort(m.ts, f) })}</CenterNote>
+                              {m.origin && (
+                                <div className="mt-0.5 text-center">
+                                  <span className="cb-bubble-source">{originLabel(t, m.origin)}</span>
+                                </div>
+                              )}
                             </div>
                           )
                         ) : (
@@ -2480,6 +2493,10 @@ function ChatsPage() {
                                 <span className="cb-bubble-source">
                                   {t((m.channel || active.channel) === 'email' ? 'chats.page.fromMailApp' : 'chats.page.fromPhone')}
                                 </span>
+                              )}
+                              {/* an app or a journey sent it, not a person here */}
+                              {!m.private && m.dir === 'out' && m.origin && (
+                                <span className="cb-bubble-source">{originLabel(t, m.origin)}</span>
                               )}
                               {!m.private && m.dir === 'out' && m.source === 'ai' && <AiBubbleFeedback m={m} store={aiFeedback} />}
                               {/* deleted for everyone on the channel, kept by this inbox: still readable, marked */}

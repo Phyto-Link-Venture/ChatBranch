@@ -42,6 +42,8 @@ public sealed class AuditContext
 
     public string Source { get; set; } = AuditSources.System;
     public string Actor { get; set; } = "system";
+    /// <summary>The API key's or connected app's name, when a program is calling ("" = a person).</summary>
+    public string ClientName { get; set; } = "";
     public int? UserId { get; set; }
     public int? EntityId { get; set; }
     public string Method { get; set; } = "";

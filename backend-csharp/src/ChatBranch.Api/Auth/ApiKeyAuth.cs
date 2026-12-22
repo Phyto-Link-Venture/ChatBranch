@@ -108,12 +108,16 @@ public static class ApiKeyAuth
         return key;
     }
 
+    /// <summary>What the calling program is called: the key's name, or the connected app's.</summary>
+    public const string ClientNameClaim = "client_name";
+
     /// <summary>Mark an authenticated principal as coming from this key.</summary>
     public static void Decorate(ClaimsPrincipal principal, ApiKey key)
     {
         if (principal.Identity is not ClaimsIdentity id) return;
         id.AddClaim(new Claim(SourceClaim, "api"));
         id.AddClaim(new Claim(KeyIdClaim, key.Id.ToString()));
+        id.AddClaim(new Claim(ClientNameClaim, key.Name));
         id.AddClaim(new Claim("user_id", key.UserId.ToString()));
         if (key.Scopes.Count > 0) id.AddClaim(new Claim(ScopesClaim, string.Join(",", key.Scopes)));
     }

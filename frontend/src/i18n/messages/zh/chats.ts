@@ -498,6 +498,15 @@ export const chats: Dict<typeof source> = {
     hideNotes: '隐藏内部备注（{count}）',
     fromPhone: '从手机发送',
     fromMailApp: '从邮件应用发送',
+    origin: {
+      api: '由 {name} 发送（API）',
+      apiUnnamed: '由 API 密钥发送',
+      mcp: '由 {name} 发送（AI 应用）',
+      mcpUnnamed: '由 AI 应用发送',
+      assistant: '通过 Ask ChatBranch 发送',
+      flow: '客户旅程：{name}',
+      flowUnnamed: '由客户旅程发送',
+    },
     recalled: {
       erased: '此消息已删除',
       erasedOurs: '已从手机删除',

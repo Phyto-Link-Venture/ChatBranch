@@ -158,11 +158,12 @@ public static class McpOAuth
     /// existing guard that treats an API key that way applies to it unchanged. The client
     /// is named in its own claim, for the activity log and "Connected apps".
     /// </summary>
-    public static void Decorate(ClaimsPrincipal principal, OAuthToken row)
+    public static void Decorate(ClaimsPrincipal principal, OAuthToken row, string clientName)
     {
         if (principal.Identity is not ClaimsIdentity id) return;
         id.AddClaim(new Claim(ApiKeyAuth.SourceClaim, "api"));
         id.AddClaim(new Claim(ClientClaim, row.ClientId));
+        id.AddClaim(new Claim(ApiKeyAuth.ClientNameClaim, clientName));
         id.AddClaim(new Claim("user_id", row.UserId.ToString()));
         if (row.Scopes.Count > 0)
             id.AddClaim(new Claim(ApiKeyAuth.ScopesClaim, string.Join(",", row.Scopes)));

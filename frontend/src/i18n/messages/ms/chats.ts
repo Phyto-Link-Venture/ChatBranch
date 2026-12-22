@@ -502,6 +502,15 @@ export const chats: Dict<typeof source> = {
     hideNotes: 'Sembunyi nota peribadi ({count})',
     fromPhone: 'Dihantar dari telefon',
     fromMailApp: 'Dihantar dari aplikasi e-mel',
+    origin: {
+      api: 'Dihantar oleh {name} (API)',
+      apiUnnamed: 'Dihantar oleh kunci API',
+      mcp: 'Dihantar oleh {name} (aplikasi AI)',
+      mcpUnnamed: 'Dihantar oleh aplikasi AI',
+      assistant: 'Dihantar melalui Ask ChatBranch',
+      flow: 'Perjalanan: {name}',
+      flowUnnamed: 'Dihantar oleh perjalanan',
+    },
     recalled: {
       erased: 'Mesej ini telah dipadam',
       erasedOurs: 'Dipadam dari telefon',

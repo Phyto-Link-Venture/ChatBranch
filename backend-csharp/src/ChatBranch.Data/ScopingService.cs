@@ -445,7 +445,10 @@ public class ScopingService
     /// <summary>
     /// Which entity a conversation belongs to: the receiving account's entity,
     /// else the linked contact's entity (only when unambiguous), else null
-    /// ("unassigned"). Ported from <c>scoping.thread_entity</c>.
+    /// ("unassigned"). Ported from <c>scoping.thread_entity</c>. A conversation already
+    /// filed under a BRANCH of the account's entity stays there: head office's number is
+    /// shared with its branches, and sending through it must not hand the branch's chat
+    /// to head office (the branch could then no longer open it).
     ///
     /// With a <paramref name="company"/> the answer never leaves that company: an
     /// account or contact link outside it is ignored, the contact's links are
@@ -456,7 +459,10 @@ public class ScopingService
     {
         try
         {
-            if (account?.EntityId is int accEnt && (company == null || CompanyOf(accEnt) == company)) return accEnt;
+            if (account?.EntityId is int accEnt && (company == null || CompanyOf(accEnt) == company))
+                // a branch working through a number it INHERITS (head office's) keeps its own
+                // conversation; the number only decides between levels that aren't below it
+                return current is int own && EntityChain(own).Contains(accEnt) ? own : accEnt;
             if (contact != null)
             {
                 var links = _db.ContactEntities.AsNoTracking()

@@ -385,6 +385,32 @@ public class ZernioNativeTests : IClassFixture<ZernioFactory>
         Assert.NotNull(InDb(db => ZernioNative.Conversation(db, smsRow.Id, to)));
     }
 
+    [Theory]
+    [InlineData("/api/social/accounts/")]
+    [InlineData("/api/whatsapp/accounts/")]
+    public async Task A_managed_number_already_disconnected_over_there_can_be_deleted_and_keeps_its_chats(string route)
+    {
+        var wa = Native(ChannelIds.WhatsApp, address: "+60 11-111 2222");
+        var key = Digits();
+        InDb(db =>
+        {
+            var row = db.ChannelAccounts.Single(a => a.Id == wa.Id);
+            row.Config = new Dictionary<string, object?>(row.Config) { ["zernio_status"] = "removed" };
+            row.HealthStatus = Health.Disconnected;
+            db.Threads.Add(new Thread { Channel = ChannelIds.WhatsApp, Key = key, Address = key, AccountId = wa.Id,
+                CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow });
+            return db.SaveChanges();
+        });
+        // nothing left to tell the connection service — not even when it is switched off
+        _f.Zernio.Configured = false;
+        var c = await Admin();
+        var res = await c.DeleteAsync(route + wa.Id);
+        Assert.True(res.StatusCode == HttpStatusCode.OK, await res.Content.ReadAsStringAsync());
+        Assert.Empty(_f.Zernio.Of("DeleteAccount"));
+        Assert.False(InDb(db => db.ChannelAccounts.Any(a => a.Id == wa.Id)));
+        Assert.Null(ThreadOf(ChannelIds.WhatsApp, key)!.AccountId);
+    }
+
     [Fact]
     public async Task Managed_inboxes_are_listed_with_their_method_and_refuse_credential_edits_and_local_deletes()
     {
@@ -421,6 +447,10 @@ public class ZernioNativeTests : IClassFixture<ZernioFactory>
         Assert.Equal(HttpStatusCode.OK, (await c.DeleteAsync($"/api/social/accounts/{tg.ExternalId}?confirm=true")).StatusCode);
         Assert.Equal(tg.ExternalId, _f.Zernio.Of("DeleteAccount").Single()["accountId"]);
         Assert.False(InDb(db => db.ChannelAccounts.Any(a => a.Id == tg.Id)));
+
+        // a managed WhatsApp number the same way (what the Channels page calls, by the inbox's own id)
+        Assert.Equal(HttpStatusCode.OK, (await c.DeleteAsync($"/api/social/accounts/{wa.Id}")).StatusCode);
+        Assert.False(InDb(db => db.ChannelAccounts.Any(a => a.Id == wa.Id)));
 
         // not enabled: the code stays, the words never say Zernio
         _f.Zernio.Configured = false;

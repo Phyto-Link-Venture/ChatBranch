@@ -32,9 +32,23 @@ public sealed class AuditStampInterceptor : SaveChangesInterceptor
         return ValueTask.FromResult(result);
     }
 
+    /// <summary>Which program an outbound message (or a queued one) came from — <see cref="Channels.MessageOrigin"/>.</summary>
+    private static void StampOrigins(DbContext db)
+    {
+        try
+        {
+            if (Channels.MessageOrigin.Current == null) return;
+            foreach (var e in db.ChangeTracker.Entries().Where(e => e.State == EntityState.Added).ToList())
+                if (e.Entity is Message m) Channels.MessageOrigin.Stamp(m);
+                else if (e.Entity is OutboundJob j) Channels.MessageOrigin.Stamp(j);
+        }
+        catch { /* provenance never stops a message */ }
+    }
+
     private static void Stamp(DbContext? db)
     {
         if (db == null) return;
+        StampOrigins(db);
         List<AuditLog> added;
         try
         {

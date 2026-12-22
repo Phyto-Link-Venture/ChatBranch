@@ -865,12 +865,17 @@ public static class WhatsAppSettingsEndpoints
                                                  statusCode: 400);
             if (ShellScope.CompanyLevelError(db, ctx.RequestServices.GetRequiredService<ScopingService>(), me, row.EntityId) is { } outside)
                 return outside;
-            if (ChatBranch.Data.Zernio.ZernioNative.Is(row))
+            // a managed number already disconnected at its connection service is deleted here like
+            // any other; a live one is disconnected there first, or the next sync brings it back
+            var managed = ChatBranch.Data.Zernio.ZernioNative.Is(row);
+            if (managed && ChatBranch.Data.Zernio.ZernioKeys.Cfg(row, ChatBranch.Data.Zernio.ZernioKeys.StatusKey) != "removed")
                 return Results.Json(new
                 {
                     detail = "This number is a managed connection: disconnect it with DELETE /api/social/accounts/{id}.",
                     zernio_account_id = row.ExternalId,
                 }, statusCode: 409);
+            if (managed)
+                db.ZernioConversations.RemoveRange(db.ZernioConversations.Where(c => c.AccountId == id));
             // Chats stay: the threads (and their message history) go back to
             // sandbox rather than vanishing with the number. Detaching first is
             // also what keeps the optional FKs from blocking the delete.

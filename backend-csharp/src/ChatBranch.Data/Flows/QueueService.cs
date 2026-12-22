@@ -258,6 +258,8 @@ public class QueueService
     private bool Deliver(int jobId)
     {
         var job = _db.OutboundJobs.First(j => j.Id == jobId);
+        // the message keeps the app or journey that queued it (Channels/MessageOrigin.cs)
+        using var origin = MessageOrigin.Deliver(_db, job);
         var draftId = (int?)AiGate.Num(job.Payload, "draft_id");
         try
         {

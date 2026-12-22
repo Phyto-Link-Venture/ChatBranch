@@ -22,6 +22,8 @@ namespace ChatBranch.Api.Endpoints;
 ///   * <c>edited_at</c> — when the shop edited this message on the channel
 ///     (WhatsApp's ~15-minute edit; <c>Channels/MessageEdits.cs</c>). The text is
 ///     already the NEW wording — the old one lives in the activity log;
+///   * <c>origin</c> — <c>{via: api|mcp|assistant|flow, name}</c> when a program sent it: the
+///     API key's / connected app's / journey's name (<c>Channels/MessageOrigin.cs</c>);
 ///   * <c>email</c> — an inbound / imported mail's card: <c>{subject, from, to, cc, has_html}</c>
 ///     (the HTML itself: <c>GET /api/messaging/messages/{id}/email</c>); and on each of its
 ///     extra attachments (their own messages) <c>email_part_of</c> = the mail's pk, so the
@@ -82,6 +84,8 @@ public static class MessageExtras
                 // so the bubble only needs to say that it changed (Channels/MessageEdits.cs)
                 if (m.EditedAt is DateTime editedAt)
                     p["edited_at"] = DateTime.SpecifyKind(editedAt, DateTimeKind.Utc).ToString("o");
+                if (m.Origin.Length > 0)
+                    p["origin"] = new Dictionary<string, object?> { ["via"] = m.Origin, ["name"] = m.OriginName };
                 if (mails.TryGetValue(m.Id, out var mail))
                     p["email"] = new Dictionary<string, object?>
                     {

@@ -78,6 +78,7 @@ public sealed class RequestAuditMiddleware
         {
             Source = SourceFor(path, isMcp, authed, user),
             Actor = authed ? user.Identity!.Name ?? "unknown" : AnonymousActor(path),
+            ClientName = user.FindFirstValue(ApiKeyAuth.ClientNameClaim) ?? "",
             UserId = authed ? await UserIdAsync(ctx, user) : null,
             Method = method,
             Path = RedactPath(path),

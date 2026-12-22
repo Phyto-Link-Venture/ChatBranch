@@ -69,7 +69,9 @@ public class TokenAuthenticationHandler : AuthenticationHandler<AuthenticationSc
             }
             await McpOAuth.TouchAsync(_db, row);
             var oauthTicket = Ticket(row.User.Username, op.Role, op.Id, op.TenantId);
-            McpOAuth.Decorate(oauthTicket.Principal, row);
+            var clientName = await _db.OAuthClients.AsNoTracking().Where(c => c.ClientId == row.ClientId)
+                .Select(c => c.Name).FirstOrDefaultAsync() ?? "";
+            McpOAuth.Decorate(oauthTicket.Principal, row, clientName);
             return AuthenticateResult.Success(oauthTicket);
         }
 
