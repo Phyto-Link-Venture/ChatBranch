@@ -39,6 +39,29 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.13.1',
+    date: '2026-12-29',
+    title: { en: 'Connecting an AI app by signing in works again', ms: 'Menyambungkan aplikasi AI dengan log masuk kini berfungsi semula', zh: '通过登录连接 AI 应用已恢复正常' },
+    changes: [
+      {
+        kind: 'fixed',
+        text: {
+          en: 'Connecting an AI app by signing in now shows the Allow page. Before, it said “This connection cannot be completed”.',
+          ms: 'Menyambungkan aplikasi AI dengan log masuk kini memaparkan halaman Benarkan. Sebelum ini, ia menunjukkan ralat bahawa sambungan tidak dapat diselesaikan.',
+          zh: '通过登录连接 AI 应用时，现在会正常显示授权页面。此前会提示连接无法完成。',
+        },
+      },
+      {
+        kind: 'fixed',
+        text: {
+          en: 'If you must change your password or set up two-step sign-in while connecting an AI app, you now return to the Allow page afterwards. Before, you landed on the dashboard and the connection was never finished.',
+          ms: 'Jika anda perlu menukar kata laluan atau menyediakan log masuk dua langkah semasa menyambungkan aplikasi AI, anda kini kembali ke halaman Benarkan selepas itu. Sebelum ini, anda dibawa ke papan pemuka dan sambungan tidak selesai.',
+          zh: '连接 AI 应用时，如果需要先更改密码或设置两步登录，完成后会回到授权页面。此前会跳到仪表板，连接无法完成。',
+        },
+      },
+    ],
+  },
+  {
     version: '1.13.0',
     date: '2026-12-22',
     title: { en: 'One WhatsApp number shared with your branches', ms: 'Satu nombor WhatsApp dikongsi dengan cawangan anda', zh: '一个 WhatsApp 号码，与分店共用' },

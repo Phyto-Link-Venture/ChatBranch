@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertCircle, Loader2, LogOut } from 'lucide-react'
 import { getAuth, logout, refreshIdentity, type AuthUser } from '@/lib/auth'
+import { nextFrom, withNext } from '@/lib/nextPath'
 import { minutesFrom, passwordProblem, SecurityError, securityApi } from '@/lib/security'
 import { Logo } from '@/components/shell/Logo'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
@@ -28,13 +29,13 @@ export default function AccountSetupPage() {
   const sync = useCallback(async () => {
     const next = await refreshIdentity()
     setUser(next)
-    if (next && !next.restriction) router.replace('/dashboard')
+    if (next && !next.restriction) router.replace(nextFrom(window.location.search))
   }, [router])
 
   useEffect(() => {
     const u = getAuth()
     if (!u) {
-      router.replace('/login')
+      router.replace(withNext('/login', nextFrom(window.location.search)))
       return
     }
     setUser(u)
@@ -43,8 +44,9 @@ export default function AccountSetupPage() {
   }, [router, sync])
 
   const signOut = async () => {
+    const next = nextFrom(window.location.search)
     await logout()
-    router.replace('/login')
+    router.replace(withNext('/login', next))
   }
 
   if (!ready || !user) return null

@@ -910,7 +910,8 @@ When you fix one of these, update this table, `README.md` and
   `/.well-known/oauth-protected-resource` → `/.well-known/oauth-authorization-server`
   → `POST /api/oauth/register` → `GET /api/oauth/authorize` (which stores the request
   and sends the browser to the dashboard's `/connect` Allow page; the Shell renders it
-  bare and `/login?next=` brings an unsigned-in person back) → `POST /api/oauth/token`.
+  bare and `/login?next=` brings an unsigned-in person back, through
+  `/account-setup?next=` when that is due — `lib/nextPath.ts`) → `POST /api/oauth/token`.
   The access token (`cbo_…`, 8 h) is resolved by `TokenAuthenticationHandler` BEFORE
   the API-key branch and decorated `auth_source=api` ON PURPOSE, so every guard that
   separates a person from a program applies unchanged; its scopes ride on the same

@@ -14,6 +14,7 @@ import {
 } from '@/lib/auth'
 import { minutesFrom } from '@/lib/security'
 import { API } from '@/lib/apiBase'
+import { nextFrom, withNext } from '@/lib/nextPath'
 import { Logo } from '@/components/shell/Logo'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
 import { useT } from '@/i18n'
@@ -83,18 +84,11 @@ export default function LoginPage() {
     return err instanceof Error ? err.message : String(err)
   }
 
-  /**
-   * Where signing in lands. `?next=` brings someone back to the page they were
-   * trying to open (a deep link, or the Allow page an AI app opened) — only ever a
-   * path on this site, so the parameter cannot be turned into an open redirector.
-   */
-  const next = () => {
-    if (typeof window === 'undefined') return '/dashboard'
-    const raw = new URLSearchParams(window.location.search).get('next') ?? ''
-    return raw.startsWith('/') && !raw.startsWith('//') ? raw : '/dashboard'
+  // Where signing in lands: the page in `?next=`, by way of account setup if that is due.
+  const enter = (user: AuthUser) => {
+    const next = nextFrom(window.location.search)
+    router.replace(user.restriction ? withNext('/account-setup', next) : next)
   }
-
-  const enter = (user: AuthUser) => router.replace(user.restriction ? '/account-setup' : next())
 
   const submit = async (e?: React.FormEvent) => {
     e?.preventDefault()

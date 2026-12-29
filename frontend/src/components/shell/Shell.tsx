@@ -15,6 +15,7 @@ import { HOME, canSee, firstVisibleHref, isActive, NAV_GROUPS, routeDef } from '
 import { RouteGuard } from './RouteGuard'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { syncLocaleFromServer, useT, type MessageKey } from '@/i18n'
+import { nextFrom, withNext } from '@/lib/nextPath'
 import { syncGuidesFromServer } from '@/lib/tours'
 import { syncTimeZoneFromServer } from '@/lib/timeZone'
 import { resetNotifications } from './notificationsStore'
@@ -157,8 +158,11 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!authReady || !user) return
     // (a set-password link opened in a browser that holds someone's restricted session stays put)
-    if (user.restriction && pathname !== ACCOUNT_SETUP && pathname !== '/set-password' && pathname !== '/signup')
-      router.replace(ACCOUNT_SETUP)
+    if (user.restriction && pathname !== ACCOUNT_SETUP && pathname !== '/set-password' && pathname !== '/signup') {
+      // keep where they were going: the Allow page itself, or the `next` /login holds
+      const { search } = window.location
+      router.replace(withNext(ACCOUNT_SETUP, pathname === CONNECT ? pathname + search : nextFrom(search)))
+    }
   }, [authReady, user, pathname, router])
 
   useEffect(() => {

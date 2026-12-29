@@ -36,8 +36,9 @@ interface ConnectRequest {
 
 type Access = 'full' | 'read'
 
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API}/oauth/${path}`, {
+/** One connection request: GET reads what is being asked, POST answers it. */
+async function api<T>(request: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API}/oauth/authorize/${encodeURIComponent(request)}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
   })
